@@ -199,6 +199,9 @@ importers:
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261208.1)(kysely@0.29.9)
+      lucide-preact:
+        specifier: ^1.89.0
+        version: 1.89.0(preact@11.3.0)
       lucide-react:
         specifier: ^1.89.0
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -214,6 +217,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      stripe:
+        specifier: ^23.3.0
+        version: 23.3.0(@types/node@24.19.4)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -4308,6 +4314,11 @@ packages:
     resolution: {integrity: sha512-jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA==}
     engines: {node: '>=12'}
 
+  lucide-preact@1.89.0:
+    resolution: {integrity: sha512-w+XHTknq9Q/2Q8cYaX2BNnMXThhFG4iIbAcgD/sxayxfDSxKmwnoOjtA8zTzf+7H6j0Jmu49c2y72ADFM71SHw==}
+    peerDependencies:
+      preact: ^10.27.2 || ^11.0.0-0
+
   lucide-react@1.89.0:
     resolution: {integrity: sha512-yBHSg1Axuap6ebaiCNd88ZRE8hEIGyRYiX/4WdXf4bTT5kx/OkDyoILBpB1HaNuA5YvrZXH3A42aeK85mAxV9A==}
     peerDependencies:
@@ -5174,6 +5185,15 @@ packages:
   strip-bom@3.0.0:
     resolution: {integrity: sha512-vavAMRXOgBVNF6nyEEmL3DBK19iRpDcoIwW+swQ+CbGiu7lju6t+JklA1MHweoWtadgt4ISVUsXLyDq34ddcwA==}
     engines: {node: '>=4'}
+
+  stripe@23.3.0:
+    resolution: {integrity: sha512-bRi5Ow6G0/d+S+lOhlLnpMUqg5j0ZmW/64/GO+Y37VuJghaRctpF0ypnUcC9WKlFczzyFOgZImZsEfR6PPXG6w==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@types/node': '>=20'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
 
   stubborn-fs@2.0.0:
     resolution: {integrity: sha512-Y0AvSwDw8y+nlSNFXMm2g6L51rBGdAQT20J3YSOqxC53Lo3bjWRtr2BKcfYoAf352WYpsZSTURrA0tqhfgudPA==}
@@ -9777,6 +9797,10 @@ snapshots:
 
   lru-cache@7.18.3: {}
 
+  lucide-preact@1.89.0(preact@11.3.0):
+    dependencies:
+      preact: 11.3.0(preact-render-to-string@6.8.3)
+
   lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       react: 19.3.1
@@ -10826,6 +10850,10 @@ snapshots:
       ansi-regex: 6.6.0
 
   strip-bom@3.0.0: {}
+
+  stripe@23.3.0(@types/node@24.19.4):
+    optionalDependencies:
+      '@types/node': 24.19.4
 
   stubborn-fs@2.0.0:
     dependencies:

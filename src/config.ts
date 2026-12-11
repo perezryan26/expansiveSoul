@@ -13,3 +13,9 @@ export const GUIDED_HOLD_MS = 2000;
 /** Theme crossfade durations (SPEC §5.2). */
 export const THEME_SHADER_LERP_MS = 1200;
 export const THEME_UI_TRANSITION_MS = 400;
+
+/** Paid course members' store discount (SPEC §1.1). Must match the Stripe coupon. */
+export const MEMBER_DISCOUNT_PCT = 10;
+/** Cart limits: distinct lines (they ride in Checkout metadata) and units per line. */
+export const CART_MAX_LINES = 10;
+export const CART_MAX_QTY = 10;

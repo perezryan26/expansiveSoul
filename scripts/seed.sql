@@ -26,3 +26,29 @@ INSERT OR REPLACE INTO session_requests (id, created_at, name, email, phone, mes
    'TODO: Looking for something for my team of six.', 'contacted', 1),
   ('seed-req-3', (unixepoch('now', '-6 days') * 1000), 'Sam Placeholder', 'sam@example.com', '(512) 555-0199',
    'TODO: Would love a weekly session.', 'scheduled', 0);
+
+-- Products (SPEC §12: 3 crystals). Upsert, not REPLACE: order_items reference these rows.
+-- Copy follows SPEC §4: origin, look, size, tradition. Never healing or energy claims.
+INSERT INTO products (id, slug, name, short_desc, description, price_cents, details, images, stock, status, sort_order)
+VALUES
+  ('seed-prod-amethyst', 'amethyst-cluster', 'TODO: Amethyst cluster',
+   'TODO: copy. A small violet cluster from Uruguay.',
+   'TODO: copy. Deep violet points on a grey matrix. Traditionally associated with calm and clear thinking. Each piece is unique, so yours will differ a little from the photos.',
+   3800, '{"origin":"Artigas, Uruguay","size":"About 6 × 4 cm","weight":"About 120 g","notes":"Natural; small variations in color and shape."}',
+   '["/products/amethyst-1.svg","/products/amethyst-2.svg"]', 12, 'active', 1),
+  ('seed-prod-rose', 'rose-quartz-palm-stone', 'TODO: Rose quartz palm stone',
+   'TODO: copy. A smooth, soft-pink stone that fits your hand.',
+   'TODO: copy. Hand-polished rose quartz from Madagascar. Traditionally associated with kindness. Nice to hold during a few slow breaths.',
+   2400, '{"origin":"Madagascar","size":"About 5 × 4 cm","weight":"About 80 g","notes":"Polished by hand."}',
+   '["/products/rose-quartz-1.svg","/products/rose-quartz-2.svg"]', 8, 'active', 2),
+  ('seed-prod-clear', 'clear-quartz-point', 'TODO: Clear quartz point',
+   'TODO: copy. A single clear point from Arkansas.',
+   'TODO: copy. A natural clear quartz point with a few rainbow inclusions. Traditionally associated with focus.',
+   2900, '{"origin":"Arkansas, USA","size":"About 7 cm tall","weight":"About 60 g"}',
+   '["/products/clear-quartz-1.svg","/products/clear-quartz-2.svg"]', 0, 'active', 3),
+  ('seed-prod-draft', 'smoky-quartz-draft', 'TODO: Draft product',
+   'Never shown publicly.', 'Draft.', 1000, '{}', '["/products/smoky-quartz-1.svg"]', 5, 'draft', 4)
+ON CONFLICT(id) DO UPDATE SET
+  slug = excluded.slug, name = excluded.name, short_desc = excluded.short_desc,
+  description = excluded.description, price_cents = excluded.price_cents, details = excluded.details,
+  images = excluded.images, stock = excluded.stock, status = excluded.status, sort_order = excluded.sort_order;

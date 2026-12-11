@@ -6,7 +6,7 @@ import react from '@astrojs/react';
 
 // Public-site form islands are Preact (no compat: ~4 KB runtime vs React's ~65 KB)
 // to fit the landing JS budget (SPEC §13). Everything else, incl. admin, is React.
-const PREACT = ['**/components/forms/**'];
+const PREACT = ['**/components/forms/**', '**/components/shop/**'];
 
 export default defineConfig({
   output: 'server',

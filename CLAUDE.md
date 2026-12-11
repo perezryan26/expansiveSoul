@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `SPEC.md` is the source of truth for this project. Build what it says. Where this file and the spec disagree, the spec wins; fix this file. Section references below (§N) point into `SPEC.md`.
 
-Status: Phases 1 (foundation), 2 (landing) and 3 (auth & accounts) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
+Status: Phases 1 (foundation), 2 (landing), 3 (auth & accounts) and 4 (store) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
 
 ## Commands
 
@@ -24,6 +24,7 @@ pnpm db:generate             # drizzle-kit: schema change in src/db/schema.ts �
 pnpm db:migrate:local        # apply drizzle/ migrations to local D1
 pnpm db:seed:local           # idempotent seed (scripts/seed.sql; dates relative to now)
 pnpm email:dev               # React Email preview of src/emails on :3030
+stripe listen --forward-to localhost:4321/api/stripe/webhook   # real test-mode events (needs sk_test key in .dev.vars)
 node scripts/og-image.mjs    # re-render static share images into public/og/
 pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangler deploy
 ```
@@ -45,6 +46,9 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 - Form islands render `disabled` submit buttons and `method="post"` until hydrated, so a native pre-hydration submit can't put personal data in a URL.
 - Static pages build as `name.html` (`build.format: 'file'`) so `/signin` isn't redirected to `/signin/`. Prerendered pages still read `cloudflare:workers` `env` at build, so per-env values (Turnstile site key) are baked in per `CLOUDFLARE_ENV`.
 - Better Auth's `baseURL` is `SITE_URL`, so `DOMAIN` must match the origin you browse: e2e runs `wrangler dev` with `--var DOMAIN:localhost:8787`. In e2e, `signIn(page, email)` from `e2e/db.ts` requests a real magic link and opens it (tokens are stored as `magic-link:<token>` in `verification`).
+- `Astro.rewrite('/404')` fails on Workers for the prerendered 404. To 404 from an SSR page, serve `env.ASSETS.fetch('/404.html')` with status 404 (see `shop/[slug].astro`).
+- Seed rows referenced by FKs (products) use `INSERT … ON CONFLICT DO UPDATE`, not `INSERT OR REPLACE` (a replace deletes the row and trips the FK).
+- e2e: `settled(page)` waits for `client:load`/`client:idle` islands to hydrate and finite animations to end. Use it before hover tests and axe. Webhook e2e signs payloads with `STRIPE_WEBHOOK_SECRET` from `.dev.vars`; real Stripe checkout isn't exercised locally (no test key), so session params are unit-tested.
 - The page cache is skipped under `astro dev`. Test caching with `pnpm preview` or e2e.
 - In `.astro` files, `getStaticPaths` is hoisted: data it needs must be defined inside it.
 - Email templates (`src/emails/*.tsx`) need a default export plus `PreviewProps`. Shared pieces go in `src/emails/_components/`, which the preview server ignores. Call templates as functions from `.ts` routes: `sendEmail(db, { element: Template(props), … })`.
@@ -53,7 +57,7 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 
 - A single Astro + TypeScript (strict) app on Cloudflare Workers (`@astrojs/cloudflare`), deployed with one `wrangler deploy` per environment. Environments are `local`, `staging` and `production`, set up as `[env.*]` blocks in `wrangler.toml`. Each has its own D1 database, R2 bucket, Stripe keys and Access app.
 - Pages are SSR by default, with islands only where something is interactive.
-  - **Public-site islands are Preact** (no compat), so they fit the §13 JS budgets. These live in `src/components/forms/` (the `PREACT` glob in `astro.config.mjs`). Each file starts with `/** @jsxImportSource preact */` and uses `preact/hooks` and DOM attribute names (`class`, `for`, `autocomplete`).
+  - **Public-site islands are Preact** (no compat), so they fit the §13 JS budgets. These live in `src/components/forms/` and `src/components/shop/` (the `PREACT` glob in `astro.config.mjs`). Each file starts with `/** @jsxImportSource preact */` and uses `preact/hooks` and DOM attribute names (`class`, `for`, `autocomplete`).
   - **Admin and shared UI are React** (`src/components/ui/`, the TS default `jsxImportSource`). React costs about 65 KB gzipped, so never hydrate a React island on a public page. To add a public island, put it under a Preact-included path.
   - The landing page sends almost no JS (§6). JS budgets per page are in §13 and are enforced in CI.
 - Data lives in D1 through Drizzle, with migrations committed to the repo. Schema is in §10. Better Auth owns the `user`, `session`, `account` and `verification` tables.
@@ -84,7 +88,13 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - IP tracking is off (sessions store `''`). Better Auth's own rate limiter is off (in-memory per isolate).
   - Deleting an account uses Better Auth's `delete-user`, which needs a sign-in under a day old. FKs with `ON DELETE CASCADE` remove sessions, accounts and entitlements. New user-owned tables must cascade, except orders (`SET NULL`, §1.1).
   - Paid = `isPaid(db, userId)` in `src/server/entitlements.ts`.
-- Caching (`src/middleware.ts`): `/`, `/shop`, `/shop/[slug]` are cached 60 s in the `pages` cache, keyed by path only. Those pages must never read the session. Per-user UI reads `me()` from `src/lib/me.ts` (one shared `/api/me` fetch per page); the nav account link is the first example.
+- Caching (`src/middleware.ts`, rule in `src/server/pageCache.ts`): `/`, `/shop`, `/shop/[slug]` (never `/shop/success`) are cached 60 s in the `pages` cache, keyed by path only. Those pages must never read the session. Per-user UI reads `me()` from `src/lib/me.ts` (one shared `/api/me` fetch per page); the nav account link is the first example.
+- Store (§7):
+  - Cart: `src/lib/cart.ts` (`$cart` persisted to localStorage, `$cartOpen`, `openCart()`). The drawer (`src/components/shop/CartDrawer.tsx`) is mounted by `openCart()` on first open, so pages pay nothing for it until then. The nav bag button subscribes to `$cart`.
+  - Prices in islands go through `PriceTag` + `useMe()`: anonymous in HTML, member price after `/api/me`. `memberPrice()` is display only; Stripe's coupon computes the charge.
+  - Checkout (`src/server/checkout.ts`): `checkCart()` re-reads D1 and returns 409 problems (`unavailable`, `stock`) before any Stripe call; `cartSessionParams()` builds inline prices, tax codes, flat US shipping and the member coupon. Cart lines ride in session metadata (`id:qty:unitCents`), which caps a bag at `CART_MAX_LINES` (500-char metadata limit).
+  - Webhook (`src/server/orders.ts`): each event's writes and its `processed_webhooks` row commit in one `db.batch` (a transaction). Oversell flags `attention` before decrementing; stock never goes below 0. Orders keep `stripe_payment_intent_id` (refund lookup) and `receipt_url` (best-effort).
+  - Product images: `mediaUrl(key)` in `site.ts` (R2 key → `media.DOMAIN`; `/…` keys are local placeholders in `public/products/`).
 - Hero "one breath": `startGuided()` in the breath engine makes every breathing surface follow one guided cycle, crossfading with ambient breathing at both ends (`blendGuided`).
 
 ## Rules that are easy to break

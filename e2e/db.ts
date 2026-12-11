@@ -41,7 +41,9 @@ export function magicLinkPath(email: string, next = '/account') {
 /** Wait for hydration and finite transitions (e.g. a button fading in) before axe looks. */
 export async function settled(page: import('@playwright/test').Page) {
   // Not networkidle: Turnstile keeps a request open.
-  await page.waitForFunction(() => !document.querySelector('astro-island[ssr][client="load"]'));
+  await page.waitForFunction(
+    () => !document.querySelector('astro-island[ssr]:is([client="load"], [client="idle"])'),
+  );
   await page.evaluate(() =>
     Promise.all(
       document

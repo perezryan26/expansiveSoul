@@ -208,3 +208,89 @@ export const entitlements = sqliteTable(
   },
   (t) => [index('entitlements_user_idx').on(t.userId)],
 );
+
+// ---- Store (SPEC §7, §10). Prices are integer cents.
+export interface ProductDetails {
+  origin?: string;
+  size?: string;
+  weight?: string;
+  notes?: string;
+}
+
+export const products = sqliteTable(
+  'products',
+  {
+    id: id(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    shortDesc: text('short_desc').notNull(),
+    description: text('description').notNull(),
+    priceCents: integer('price_cents').notNull(),
+    currency: text('currency', { enum: ['usd'] })
+      .notNull()
+      .default('usd'),
+    details: text('details', { mode: 'json' }).$type<ProductDetails>().notNull().default({}),
+    /** Ordered image keys: R2 keys, or /paths for local placeholders. */
+    images: text('images', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    stock: integer('stock').notNull().default(0),
+    status: text('status', { enum: ['draft', 'active', 'archived'] })
+      .notNull()
+      .default('draft'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: now('created_at'),
+    updatedAt: now('updated_at'),
+  },
+  (t) => [index('products_status_sort_idx').on(t.status, t.sortOrder)],
+);
+
+export const orders = sqliteTable(
+  'orders',
+  {
+    id: id(),
+    stripeSessionId: text('stripe_session_id').notNull().unique(),
+    /** For refunds (charge.refunded carries the payment intent). */
+    stripePaymentIntentId: text('stripe_payment_intent_id'),
+    /** Kept for tax records when the account is deleted (SPEC §1.1). */
+    userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+    email: text('email').notNull(),
+    subtotalCents: integer('subtotal_cents').notNull(),
+    discountCents: integer('discount_cents').notNull(),
+    shippingCents: integer('shipping_cents').notNull(),
+    taxCents: integer('tax_cents').notNull(),
+    totalCents: integer('total_cents').notNull(),
+    status: text('status', { enum: ['paid', 'fulfilled', 'refunded', 'attention'] }).notNull(),
+    receiptUrl: text('receipt_url'),
+    carrier: text('carrier'),
+    tracking: text('tracking'),
+    createdAt: now('created_at'),
+    fulfilledAt: ms('fulfilled_at'),
+  },
+  (t) => [
+    index('orders_status_idx').on(t.status),
+    index('orders_created_idx').on(t.createdAt),
+    index('orders_user_idx').on(t.userId),
+    index('orders_payment_intent_idx').on(t.stripePaymentIntentId),
+  ],
+);
+
+export const orderItems = sqliteTable(
+  'order_items',
+  {
+    id: id(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id),
+    nameSnapshot: text('name_snapshot').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    quantity: integer('quantity').notNull(),
+  },
+  (t) => [index('order_items_order_idx').on(t.orderId)],
+);
+
+export const processedWebhooks = sqliteTable('processed_webhooks', {
+  stripeEventId: text('stripe_event_id').primaryKey(),
+  processedAt: now('processed_at'),
+});

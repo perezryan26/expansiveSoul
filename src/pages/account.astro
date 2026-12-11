@@ -2,7 +2,10 @@
 // Account (SPEC §3): email, paid status, sign out, delete. Never cached.
 import { env } from 'cloudflare:workers';
 import { X } from '@lucide/astro';
+import { desc, eq, inArray } from 'drizzle-orm';
 import { getDb } from '../db';
+import { orderItems, orders } from '../db/schema';
+import { formatMoney } from '../lib/money';
 import Base from '../layouts/Base.astro';
 import { getSession } from '../server/auth';
 import { isPaid } from '../server/entitlements';
@@ -11,8 +14,29 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 const session = await getSession(Astro.request);
 if (!session) return Astro.redirect('/signin?next=/account');
 const { user } = session;
-const paid = await isPaid(getDb(env.DB), user.id);
-// Phase 4 adds order history (orders keep their email when an account is deleted).
+const db = getDb(env.DB);
+const [paid, history] = await Promise.all([
+  isPaid(db, user.id),
+  db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.createdAt)),
+]);
+const items = history.length
+  ? await db
+      .select()
+      .from(orderItems)
+      .where(
+        inArray(
+          orderItems.orderId,
+          history.map((o) => o.id),
+        ),
+      )
+  : [];
+const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
+const STATUS = {
+  paid: 'Preparing',
+  attention: 'Preparing',
+  fulfilled: 'Shipped',
+  refunded: 'Refunded',
+} as const;
 ---
 
 <Base title="Your account" description="Your account" breath="calm" noindex>
@@ -49,6 +73,47 @@ const paid = await isPaid(getDb(env.DB), user.id);
             Sign out
           </button>
         </p>
+      </div>
+
+      <div class="stack" style="--stack: var(--s-4)">
+        <h2 class="h3">Orders</h2>
+        {history.length ? (
+          <ul class="orders">
+            {history.map((o) => (
+              <li class="card order">
+                <div class="order-head">
+                  <span>{date.format(o.createdAt)}</span>
+                  <span class="badge">{STATUS[o.status]}</span>
+                </div>
+                <p class="muted">
+                  {items
+                    .filter((i) => i.orderId === o.id)
+                    .map((i) => `${i.quantity} × ${i.nameSnapshot}`)
+                    .join(', ')}
+                </p>
+                <div class="order-head">
+                  <span>{formatMoney(o.totalCents)}</span>
+                  {o.receiptUrl && (
+                    <a class="link" href={o.receiptUrl} rel="noopener noreferrer" target="_blank">
+                      Receipt
+                      <span class="visually-hidden">
+                        {' '}
+                        for the order on {date.format(o.createdAt)} (opens Stripe)
+                      </span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="muted">
+            No orders yet.{' '}
+            <a class="link" href="/shop">
+              Visit the shop
+            </a>
+          </p>
+        )}
       </div>
 
       <div class="stack" style="--stack: var(--s-3)">
@@ -135,6 +200,28 @@ const paid = await isPaid(getDb(env.DB), user.id);
   }
   .account .card {
     padding: clamp(var(--s-6), 4vw, var(--s-8));
+  }
+  .orders {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .account .order {
+    padding: var(--s-5) var(--s-6);
+    display: grid;
+    gap: var(--s-2);
+  }
+  .order p {
+    margin: 0;
+  }
+  .order-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-4);
+    font-variant-numeric: tabular-nums;
   }
   .facts {
     display: grid;

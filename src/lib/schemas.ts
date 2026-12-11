@@ -1,6 +1,7 @@
 // Shared client/server validation (SPEC §2: zod). Messages are user-facing copy.
 // zod/mini: same validation as classic zod, but tree-shakes to a few KB in islands.
 import * as z from 'zod/mini';
+import { CART_MAX_LINES, CART_MAX_QTY } from '../config';
 
 // type="email" inputs already strip whitespace in the browser.
 const email = z
@@ -45,6 +46,18 @@ export const signInSchema = z.object({
 /** Where to land after sign-in: a same-site path only, else /account. */
 export const safeNext = (next?: string | null) =>
   next && /^\/(?![/\\])/.test(next) ? next : '/account';
+
+export const cartCheckoutSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: z.string().check(z.minLength(1), z.maxLength(64)),
+        quantity: z.int().check(z.gte(1), z.lte(CART_MAX_QTY)),
+      }),
+    )
+    .check(z.minLength(1), z.maxLength(CART_MAX_LINES)),
+});
+export type CartCheckoutInput = z.infer<typeof cartCheckoutSchema>;
 
 const short = (max: number) => z.optional(z.string().check(z.maxLength(max)));
 

@@ -13,6 +13,11 @@ const pages = {
     title: 'Come back to your <em>breath</em>.',
     sub: 'Guided breathwork, events and an at-home course.',
   },
+  shop: {
+    eyebrow: 'Expansive Soul · Shop',
+    title: 'Small things to <em>hold</em>.',
+    sub: 'A few natural crystals, chosen by hand.',
+  },
 };
 
 const html = ({ eyebrow, title, sub }) => `<!doctype html><html><head><style>

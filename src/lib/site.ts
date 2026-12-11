@@ -8,3 +8,7 @@ export const REPLY_WINDOW_DAYS = Number(env.REPLY_WINDOW_DAYS);
 
 const local = DOMAIN.startsWith('localhost');
 export const SITE_URL = `${local ? 'http' : 'https'}://${DOMAIN}`;
+
+/** Product/event image URL: R2 keys live on media.DOMAIN; `/…` keys are local placeholders. */
+export const mediaUrl = (key: string) =>
+  key.startsWith('/') ? key : `https://media.${DOMAIN}/${key}`;

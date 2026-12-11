@@ -1,0 +1,104 @@
+---
+// Order confirmation (SPEC §3): reads the Checkout Session. Never cached (see pageCache).
+import type Stripe from 'stripe';
+import Base from '../../layouts/Base.astro';
+import { formatMoney } from '../../lib/money';
+import { errorFields, log } from '../../server/log';
+import { stripe } from '../../server/stripe';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const id = Astro.url.searchParams.get('session_id') ?? '';
+let session: Stripe.Checkout.Session | null = null;
+if (/^cs_[A-Za-z0-9_]{1,200}$/.test(id)) {
+  try {
+    session = await stripe().checkout.sessions.retrieve(id, { expand: ['line_items'] });
+  } catch (e) {
+    log('warn', 'success.lookup_failed', { route: 'shop/success', ...errorFields(e) });
+  }
+}
+const paid = session?.payment_status === 'paid' && session.metadata?.kind === 'cart';
+const email = session?.customer_details?.email;
+const lines = session?.line_items?.data ?? [];
+---
+
+<Base title="Thank you" description="Order confirmation" breath="calm" noindex>
+  <section class="section success">
+    <div class="container measure stack" style="--stack: var(--s-8)" data-session={paid ? id : ''}>
+      <div class="stack" style="--stack: var(--s-3)">
+        <h1 class="h2">
+          Thank you.<span class="serif"> Breathe easy.</span>
+        </h1>
+        <p class="lead">
+          {paid
+            ? `Your order is in. A receipt is on its way${email ? ` to ${email}` : ''}, and we’ll email tracking when it ships.`
+            : 'If you completed checkout, your receipt is on its way by email.'}
+        </p>
+      </div>
+      {paid && (
+        <div class="card summary">
+          <ul class="summary-lines">
+            {lines.map((l) => (
+              <li>
+                <span>
+                  {l.quantity} × {l.description}
+                </span>
+                <span>{formatMoney(l.amount_total)}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="summary-total">
+            <span>Total paid</span>
+            <span>{formatMoney(session?.amount_total ?? 0)}</span>
+          </p>
+        </div>
+      )}
+      <p>
+        <a class="btn btn-secondary" href="/shop">
+          Back to the shop
+        </a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { track } from '../../lib/analytics';
+  import { clearCart } from '../../lib/cart';
+
+  const id = document.querySelector<HTMLElement>('[data-session]')?.dataset.session;
+  // Once per order, even on reload.
+  if (id && sessionStorage.getItem('es.purchased') !== id) {
+    sessionStorage.setItem('es.purchased', id);
+    clearCart();
+    track('purchase');
+  }
+</script>
+
+<style>
+  .success .measure {
+    margin-inline: auto;
+  }
+  .summary {
+    padding: clamp(var(--s-6), 4vw, var(--s-8));
+  }
+  .summary-lines {
+    list-style: none;
+    margin: 0 0 var(--s-4);
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .summary-lines li,
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    font-variant-numeric: tabular-nums;
+  }
+  .summary-total {
+    margin: 0;
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+  }
+</style>

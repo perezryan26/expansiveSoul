@@ -2,9 +2,8 @@
 // Everything else (/account, /course*, /admin*, /api/*) never touches the cache.
 import { defineMiddleware } from 'astro:middleware';
 import { waitUntil } from 'cloudflare:workers';
+import { CACHED } from './server/pageCache';
 
-/** `/`, `/shop`, `/shop/[slug]`. These pages must never read the session. */
-const CACHED = /^\/(shop(\/[^/]+)?)?$/;
 const PAGE_TTL_S = 60;
 
 /** Cache key: path only, so ?utm_… links share one entry. */

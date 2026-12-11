@@ -3,18 +3,26 @@ import type { APIRoute } from 'astro';
 import { and, eq, gt, max } from 'drizzle-orm';
 import { getDb } from '../db';
 import { events } from '../db/schema';
+import { activeProducts } from '../server/products';
 import { SITE_URL } from '../lib/site';
 
 // Events live on the landing page (they link out to external RSVPs), so they
-// show up as the landing page's lastmod. Later phases add /course, /shop, products.
+// show up as the landing page's lastmod. Phase 5 adds /course.
 export const GET: APIRoute = async () => {
-  const [latest] = await getDb(env.DB)
+  const db = getDb(env.DB);
+  const items = await activeProducts(db);
+  const [latest] = await db
     .select({ at: max(events.updatedAt) })
     .from(events)
     .where(and(eq(events.status, 'published'), gt(events.endsAt, new Date())));
 
   const urls: { path: string; lastmod?: Date | null }[] = [
     { path: '/', lastmod: latest?.at },
+    {
+      path: '/shop',
+      lastmod: items.reduce<Date | null>((m, p) => (!m || p.updatedAt > m ? p.updatedAt : m), null),
+    },
+    ...items.map((p) => ({ path: `/shop/${p.slug}`, lastmod: p.updatedAt })),
     ...['privacy', 'terms', 'shipping-returns', 'health'].map((s) => ({ path: `/legal/${s}` })),
   ];
   const body =

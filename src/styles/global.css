@@ -743,3 +743,282 @@
     animation: none;
   }
 }
+
+/* ---- Store (SPEC §7). Shared by shop islands and the lazily mounted cart drawer. */
+@layer components {
+  .product-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(var(--s-6), 3vw, var(--s-8));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
+  .product-card {
+    position: relative;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .product-link {
+    display: grid;
+    gap: var(--s-3);
+    text-decoration: none;
+    color: inherit;
+  }
+  .product-media {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .product-media img,
+  .gallery-track img,
+  .bag-line img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .product-media img {
+    transition: transform var(--dur-3) var(--ease);
+  }
+  .product-card:hover .product-media img {
+    transform: scale(1.03);
+  }
+  .product-name {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .product-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+    min-height: 44px;
+  }
+  /* Visible on hover/focus with a mouse; always present for keyboard and screen readers. */
+  .quicklook-btn {
+    margin-left: auto;
+    min-height: 36px;
+    padding: 0 var(--s-4);
+    font-size: var(--text-caption);
+  }
+  @media (hover: hover) {
+    .quicklook-btn {
+      opacity: 0;
+      transition: opacity var(--dur-1) var(--ease);
+    }
+    .product-card:hover .quicklook-btn,
+    .quicklook-btn:focus-visible {
+      opacity: 1;
+    }
+  }
+  @media (hover: none) {
+    .quicklook-btn {
+      display: none;
+    }
+  }
+
+  /* Quick-look: a sheet on touch; on desktop, an overlay grown from its card. */
+  .ql-grid {
+    display: grid;
+    gap: var(--s-6);
+  }
+  @media (min-width: 768px) {
+    .quicklook {
+      width: min(100% - 2 * var(--gutter), 760px);
+    }
+    .ql-grid {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    .quicklook.anchored {
+      inset: auto;
+      left: var(--ql-x, 50%);
+      top: var(--ql-y, 10vh);
+      width: var(--ql-w, 760px);
+      transform-origin: var(--ql-origin, center);
+      transform: scale(0.94);
+    }
+    .quicklook.anchored[open] {
+      transform: none;
+    }
+    @starting-style {
+      .quicklook.anchored[open] {
+        transform: scale(0.94);
+      }
+    }
+  }
+
+  .gallery {
+    position: relative;
+  }
+  .gallery-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .gallery-track::-webkit-scrollbar {
+    display: none;
+  }
+  .gallery-track img {
+    flex: 0 0 100%;
+    aspect-ratio: 1;
+    scroll-snap-align: center;
+  }
+  .gallery-nav {
+    position: absolute;
+    inset: auto var(--s-3) var(--s-3) auto;
+    display: flex;
+    gap: var(--s-2);
+  }
+  .gallery-nav .btn-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .details {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--s-4);
+    margin: 0;
+  }
+  .details dd {
+    margin: var(--s-1) 0 0;
+  }
+  .buy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    align-items: center;
+  }
+  .buy-row .add-to-bag {
+    flex: 1;
+    min-width: 160px;
+  }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+  }
+  .stepper output {
+    min-width: 2ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Cart drawer: slides in from the right; full width on phones. */
+  .drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(100%, 420px);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--border);
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+    color: var(--text);
+    box-shadow: var(--shadow-2);
+    flex-direction: column;
+    transform: translateX(100%);
+    transition:
+      transform var(--dur-3) var(--ease),
+      overlay var(--dur-3) allow-discrete,
+      display var(--dur-3) allow-discrete;
+  }
+  .drawer[open] {
+    display: flex;
+    transform: none;
+  }
+  @starting-style {
+    .drawer[open] {
+      transform: translateX(100%);
+    }
+  }
+  .drawer::backdrop {
+    background: var(--scrim);
+    opacity: 0;
+    transition:
+      opacity var(--dur-3) var(--ease),
+      overlay var(--dur-3) allow-discrete,
+      display var(--dur-3) allow-discrete;
+  }
+  .drawer[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--s-4) var(--s-4) var(--s-4) var(--s-6);
+    border-bottom: 1px solid var(--border);
+  }
+  .drawer-head h2 {
+    margin: 0;
+  }
+  .drawer-empty {
+    padding: var(--s-8) var(--s-6);
+  }
+  .bag-lines {
+    list-style: none;
+    margin: 0;
+    padding: var(--s-2) var(--s-6);
+    overflow: auto;
+    flex: 1;
+  }
+  .bag-line {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: var(--s-4);
+    padding: var(--s-4) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .bag-line img {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-input);
+    border: 1px solid var(--border);
+  }
+  .bag-line > div {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+  }
+  .drawer-foot .btn-lg {
+    width: 100%;
+  }
+  .bag-line a {
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .drawer-foot {
+    padding: var(--s-5) var(--s-6) calc(var(--s-6) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+  }
+  .drawer-foot p {
+    margin: 0;
+  }
+  .bag-total {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
