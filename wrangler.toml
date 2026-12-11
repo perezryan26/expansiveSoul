@@ -18,6 +18,9 @@ BRAND_NAME = "Expansive Soul"
 DOMAIN = "localhost:4321"
 MAILING_ADDRESS = "TODO: mailing address"
 REPLY_WINDOW_DAYS = "3"
+# Public Turnstile site key (test key: always passes).
+PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
+RATE_LIMIT_PER_HOUR = "5"
 
 [[d1_databases]]
 binding = "DB"
@@ -35,6 +38,8 @@ name = "expansive-soul-staging"
 
 [env.staging.vars]
 BRAND_NAME = "Expansive Soul"
+PUBLIC_TURNSTILE_SITE_KEY = "TODO-staging-site-key"
+RATE_LIMIT_PER_HOUR = "5"
 DOMAIN = "staging.DOMAIN"
 MAILING_ADDRESS = "TODO: mailing address"
 REPLY_WINDOW_DAYS = "3"
@@ -55,6 +60,8 @@ name = "expansive-soul"
 
 [env.production.vars]
 BRAND_NAME = "Expansive Soul"
+PUBLIC_TURNSTILE_SITE_KEY = "TODO-production-site-key"
+RATE_LIMIT_PER_HOUR = "5"
 DOMAIN = "DOMAIN"
 MAILING_ADDRESS = "TODO: mailing address"
 REPLY_WINDOW_DAYS = "3"

@@ -213,9 +213,16 @@
   .section {
     padding-block: calc(var(--section-gap) / 2);
   }
-  .section:not(:first-child) {
+  /* Skip rendering offscreen sections, except ones with islands: Chrome's
+     IntersectionObserver misses them after an anchor jump, so client:visible never hydrates. */
+  .section:not(:first-child):not(:has(astro-island)) {
     content-visibility: auto;
     contain-intrinsic-size: auto 720px;
+  }
+  .section-head {
+    display: grid;
+    gap: var(--s-4);
+    max-width: var(--text-max);
   }
   .stack > * + * {
     margin-top: var(--stack, var(--s-4));

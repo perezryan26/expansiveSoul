@@ -1,32 +1,365 @@
 ---
-// Phase 1 placeholder. Phase 2 builds the full landing (SPEC §6).
+// Landing (SPEC §6). Each section answers one question, in order (SPEC §4):
+// what is this → why it matters → what it feels like → how to try it → what to know.
+import { env } from 'cloudflare:workers';
+import { ArrowRight } from '@lucide/astro';
+import SessionRequestForm from '../components/forms/SessionRequestForm';
+import EventsSection from '../components/landing/EventsSection.astro';
+import Hero from '../components/landing/Hero.astro';
+import Accordion from '../components/ui/Accordion.astro';
 import Base from '../layouts/Base.astro';
+import { REPLY_WINDOW_DAYS } from '../lib/site';
+
+const steps = [
+  {
+    title: 'Arrive',
+    body: 'TODO: copy. You settle in, get comfortable, and let your day fall away.',
+  },
+  { title: 'Breathe', body: 'TODO: copy. A guided rhythm, at your pace. Nothing to get right.' },
+  { title: 'Return', body: 'TODO: copy. You come back slowly, often lighter and more present.' },
+];
+const faq = [
+  {
+    q: 'Do I need any experience?',
+    a: 'TODO: copy. None at all. Every session is guided from the first breath.',
+  },
+  {
+    q: 'Is breathwork safe for me?',
+    a: 'TODO: copy. Breathwork is gentle for most people, but not for everyone. Please read our health note before you practice, and talk to your doctor if you are pregnant or have a heart, lung or other medical condition.',
+  },
+  {
+    q: 'What should I bring to an event?',
+    a: 'TODO: copy. Comfortable clothes and some water. Mats and blankets are provided.',
+  },
+  {
+    q: 'How is the course different from a session?',
+    a: 'TODO: copy. The course is three lessons you take at home, in any order after the first.',
+  },
+  { q: 'How do I unsubscribe?', a: 'Every email has a one-click unsubscribe link at the bottom.' },
+];
 ---
 
-<Base description="TODO: copy">
-  <section class="section hero">
-    <div class="container measure stack" style="--stack: var(--s-6)">
-      <h1 class="display">
-        TODO: copy <span class="serif">breathe</span>
-      </h1>
-      <p class="lead">TODO: copy. One calm line about the practice.</p>
-      <p>
-        <a class="btn btn-primary btn-lg glow" href="/course">
-          TODO: CTA
-        </a>
-      </p>
+<Base description="TODO: copy. Guided breathwork sessions, events and an at-home course. Simple, gentle, and grounded.">
+  <Hero />
+
+  <!-- 2. Why does it matter? The teacher and the practice. -->
+  <section id="about" class="section" aria-labelledby="about-title">
+    <div class="container split">
+      <div class="portrait reveal" role="img" aria-label="TODO: portrait of the teacher"></div>
+      <div class="stack reveal" style="--stack: var(--s-6)">
+        <p class="eyebrow">About</p>
+        <h2 id="about-title" class="h2">
+          TODO: copy. A practice <span class="serif">you already have</span>.
+        </h2>
+        <p class="lead">
+          TODO: copy. You breathe about twenty thousand times a day. Breathwork simply asks you to
+          notice a few of them.
+        </p>
+        <p class="muted">
+          TODO: copy. A short, personal introduction to the teacher, how they came to the practice,
+          and why they share it. Many people find that a few minutes of slow breathing helps them
+          feel calmer and more focused.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. What does it feel like? -->
+  <section class="section" aria-labelledby="feel-title">
+    <div class="container stack" style="--stack: var(--s-12)">
+      <header class="section-head reveal">
+        <p class="eyebrow">A session</p>
+        <h2 id="feel-title" class="h2">
+          What it <span class="serif">feels</span> like.
+        </h2>
+      </header>
+      <ol class="steps">
+        {steps.map((s, i) => (
+          <li class="step reveal" style={`transition-delay: ${i * 90}ms`}>
+            <span class="step-n tabular" aria-hidden="true">
+              0{i + 1}
+            </span>
+            <h3 class="h3">{s.title}</h3>
+            <p class="muted">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. How can I try it? Course, events, private sessions. -->
+  <section class="section" aria-labelledby="course-title">
+    <div class="container">
+      <div class="card teaser reveal">
+        <div class="stack" style="--stack: var(--s-5)">
+          <p class="eyebrow">The course</p>
+          <h2 id="course-title" class="h2">
+            Three lessons. <span class="serif">At your pace.</span>
+          </h2>
+          <p class="lead">
+            TODO: copy. Learn the foundations at home, with video, guided practice and gentle
+            reflection.
+          </p>
+          <p>
+            <a class="btn btn-primary btn-lg" href="/course">
+              Explore the course
+            </a>
+          </p>
+        </div>
+        <ol class="teaser-lessons" aria-label="Lessons">
+          <li>
+            <span class="caption tabular">01</span> TODO: Lesson one
+          </li>
+          <li>
+            <span class="caption tabular">02</span> TODO: Lesson two
+          </li>
+          <li>
+            <span class="caption tabular">03</span> TODO: Lesson three
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <EventsSection />
+
+  <section id="private-sessions" class="section" aria-labelledby="private-title">
+    <div class="container split split-form">
+      <header class="stack reveal" style="--stack: var(--s-6)">
+        <p class="eyebrow">Private sessions</p>
+        <h2 id="private-title" class="h2">
+          One to one, <span class="serif">around you</span>.
+        </h2>
+        <p class="lead">TODO: copy. A session shaped to what you need, in person or online.</p>
+        <p class="muted">
+          TODO: copy. Tell us a little about yourself and we’ll find a time that works.
+        </p>
+      </header>
+      <div class="reveal">
+        <SessionRequestForm
+          client:visible
+          siteKey={env.PUBLIC_TURNSTILE_SITE_KEY}
+          replyWindowDays={REPLY_WINDOW_DAYS}
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. What do I need to know? -->
+  <section class="section" aria-labelledby="shop-title">
+    <div class="container">
+      <div class="shop-teaser reveal">
+        <p class="eyebrow">The shop</p>
+        <h2 id="shop-title" class="h2">
+          A few things <span class="serif">for your practice</span>.
+        </h2>
+        <p class="lead">
+          TODO: copy. A small collection of crystals, chosen for their beauty and tradition.
+        </p>
+        <p>
+          <a class="btn btn-secondary" href="/shop">
+            Visit the shop <ArrowRight size={16} stroke-width={1.5} aria-hidden="true" />
+          </a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="voices-title">
+    <div class="container stack" style="--stack: var(--s-12)">
+      <header class="section-head reveal">
+        <p class="eyebrow">Voices</p>
+        <h2 id="voices-title" class="h2">
+          In their <span class="serif">own words</span>.
+        </h2>
+      </header>
+      <div class="quotes">
+        {[1, 2, 3].map((n) => (
+          <figure class="card quote reveal">
+            <blockquote class="serif">“TODO: real, attributed testimonial {n}.”</blockquote>
+            <figcaption class="caption">TODO: name, context</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section" aria-labelledby="faq-title">
+    <div class="container split">
+      <header class="stack reveal" style="--stack: var(--s-4)">
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title" class="h2">
+          Good to know.
+        </h2>
+      </header>
+      <div class="reveal">
+        <Accordion items={faq} />
+      </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .hero {
-    min-height: calc(100svh - var(--nav-h));
+  .split {
     display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(var(--s-8), 6vw, var(--s-24));
     align-items: center;
-    text-align: center;
   }
-  .hero .measure {
+  .split-form {
+    align-items: start;
+    grid-template-columns: 5fr 7fr;
+  }
+  @media (max-width: 860px) {
+    .split,
+    .split-form {
+      grid-template-columns: 1fr;
+    }
+    .portrait {
+      width: min(100%, 420px);
+      aspect-ratio: 1;
+    }
+  }
+
+  .portrait {
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(
+        70% 60% at 30% 25%,
+        color-mix(in srgb, var(--blob-4) 70%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        80% 70% at 80% 90%,
+        color-mix(in srgb, var(--blob-2) 60%, transparent),
+        transparent
+      ),
+      var(--surface);
+  }
+
+  .steps {
+    list-style: none;
+    margin-inline: 0;
+    margin-bottom: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s-8);
+  }
+  @media (max-width: 760px) {
+    .steps {
+      grid-template-columns: 1fr;
+    }
+  }
+  .step {
+    display: grid;
+    gap: var(--s-3);
+    padding-top: var(--s-6);
+    border-top: 1px solid var(--border-strong);
+  }
+  .step-n {
+    font-size: var(--text-caption);
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .teaser {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: var(--s-12);
+    align-items: center;
+    padding: clamp(var(--s-8), 5vw, var(--s-16));
+  }
+  @media (max-width: 860px) {
+    .teaser {
+      grid-template-columns: 1fr;
+    }
+  }
+  .teaser-lessons {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+  .teaser-lessons li {
+    display: flex;
+    gap: var(--s-4);
+    align-items: baseline;
+    padding: var(--s-4) 0;
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+
+  .shop-teaser {
+    display: grid;
+    gap: var(--s-5);
+    justify-items: center;
+    text-align: center;
+    max-width: 720px;
     margin-inline: auto;
+  }
+
+  .quotes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s-4);
+  }
+  @media (max-width: 860px) {
+    .quotes {
+      grid-template-columns: 1fr;
+    }
+  }
+  .quote {
+    margin: 0;
+    padding: var(--s-8);
+    display: grid;
+    gap: var(--s-6);
+    align-content: space-between;
+  }
+  .quote blockquote {
+    margin: 0;
+    font-size: var(--text-h3);
+    line-height: 1.3;
+  }
+
+  #private-sessions :global(.session-form),
+  #private-sessions :global(.session-done) {
+    padding: clamp(var(--s-6), 4vw, var(--s-8));
+  }
+  #private-sessions :global(.session-done) {
+    display: grid;
+    gap: var(--s-3);
+  }
+  #private-sessions :global(.session-grid) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-5);
+  }
+  #private-sessions :global(.session-grid .span),
+  #private-sessions :global(.session-grid .field:first-child) {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 560px) {
+    #private-sessions :global(.session-grid) {
+      grid-template-columns: 1fr;
+    }
+  }
+  #private-sessions :global(.session-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4);
+    margin-top: var(--s-6);
+  }
+  #private-sessions :global(.turnstile:empty) {
+    display: none;
+  }
+  #private-sessions :global(.turnstile) {
+    margin-top: var(--s-4);
+  }
+  #private-sessions :global(.field-error[role='alert']) {
+    margin-top: var(--s-4);
   }
 </style>

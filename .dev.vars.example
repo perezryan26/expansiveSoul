@@ -1,6 +1,8 @@
 # Copy to .dev.vars for local dev. Never commit .dev.vars.
+# Turnstile test secret: always passes. Real keys per env in production.
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
-PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+# Salt for hashing IPs in rate_limits. Any long random string; differs per env.
+IP_HASH_SALT=local-dev-salt-change-me
 RESEND_API_KEY=
 ALERT_EMAILS=you@example.com
 CF_ACCESS_TEAM_DOMAIN=

@@ -1,0 +1,77 @@
+---
+// Placeholder legal pages (SPEC §3). Every page must be reviewed by a professional before launch.
+import Base from '../../layouts/Base.astro';
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  const pages = {
+    privacy: {
+      title: 'Privacy policy',
+      intro: 'TODO: legal copy. What we collect, why, and how long we keep it.',
+      points: [
+        'We store your email and what you send us through our forms. We never store card details, addresses, or your IP address.',
+        'Payments are handled by Stripe. Emails are sent with Resend.',
+        'Our analytics use no cookies and no third-party scripts.',
+        'You can delete your account at any time from your account page.',
+      ],
+    },
+    terms: {
+      title: 'Terms of use',
+      intro:
+        'TODO: legal copy. The terms that apply when you use this site, the course and the shop.',
+      points: ['TODO: legal copy.'],
+    },
+    'shipping-returns': {
+      title: 'Shipping & returns',
+      intro: 'TODO: legal copy. We ship within the United States at a flat rate.',
+      points: [
+        'TODO: processing time.',
+        'TODO: returns window and condition.',
+        'Shipping and tax are shown at checkout before you pay.',
+      ],
+    },
+    health: {
+      title: 'Health disclaimer',
+      intro:
+        'TODO: legal copy. Breathwork is a wellness practice, not medical treatment. It does not diagnose, treat or cure any condition.',
+      points: [
+        'Please talk to your doctor before practicing if you are pregnant, or have a heart or lung condition, high blood pressure, epilepsy, a history of seizures or fainting, glaucoma, or a recent injury or surgery.',
+        'Never practice while driving, in water, or anywhere it would be unsafe to feel lightheaded.',
+        'Stop if you feel dizzy, faint or unwell, and return to normal breathing.',
+        'Crystals are described by their origin, appearance and tradition. We make no claims about healing properties.',
+      ],
+    },
+  };
+  return Object.entries(pages).map(([slug, page]) => ({ params: { slug }, props: page }));
+}
+
+const page = Astro.props as { title: string; intro: string; points: string[] };
+---
+
+<Base title={page.title} description={page.intro} breath="calm">
+  <article class="section container measure stack legal" style="--stack: var(--s-6)">
+    <p class="eyebrow">Legal</p>
+    <h1 class="h2">{page.title}</h1>
+    <p class="caption notice">
+      Placeholder. To be reviewed by a qualified professional before launch.
+    </p>
+    <p class="lead">{page.intro}</p>
+    <ul class="stack">
+      {page.points.map((p) => (
+        <li>{p}</li>
+      ))}
+    </ul>
+  </article>
+</Base>
+
+<style>
+  .legal ul {
+    padding-left: 1.2em;
+  }
+  .notice {
+    padding: var(--s-3) var(--s-4);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-input);
+  }
+</style>

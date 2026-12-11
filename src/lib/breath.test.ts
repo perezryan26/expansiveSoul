@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { AMBIENT, breathAt, breathKeyframesCss, periodOf } from './breath';
+import {
+  AMBIENT,
+  blendGuided,
+  breathAt,
+  breathKeyframesCss,
+  GUIDE_BLEND_MS,
+  GUIDED,
+  periodOf,
+} from './breath';
 
 describe('breathAt', () => {
   const P = periodOf(AMBIENT); // 5000 + 500 + 5000 + 500
@@ -46,5 +54,30 @@ describe('breathKeyframesCss', () => {
     expect(css).toContain('45.455%'); // end of inhale
     expect(css).toContain('50.000%'); // end of top hold
     expect(css).toContain('95.455%'); // end of exhale
+  });
+});
+
+describe('blendGuided', () => {
+  const g = { start: 1000, pattern: GUIDED };
+  const d = periodOf(GUIDED);
+
+  it('is ambient outside the guided window', () => {
+    expect(blendGuided(0, 0.7, null)).toBe(0.7);
+    expect(blendGuided(999, 0.7, g)).toBe(0.7);
+    expect(blendGuided(1000 + d + GUIDE_BLEND_MS, 0.7, g)).toBe(0.7);
+  });
+
+  it('follows the guided cycle in the middle', () => {
+    const mid = 1000 + GUIDED.inhaleMs + 100; // top hold
+    expect(blendGuided(mid, 0.2, g)).toBeCloseTo(1);
+  });
+
+  it('blends smoothly in and out (no jumps)', () => {
+    let prev = blendGuided(990, 0.6, g);
+    for (let t = 1000; t <= 1000 + d + GUIDE_BLEND_MS + 10; t += 10) {
+      const v = blendGuided(t, 0.6, g);
+      expect(Math.abs(v - prev)).toBeLessThan(0.03);
+      prev = v;
+    }
   });
 });

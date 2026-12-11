@@ -89,7 +89,7 @@ test('styleguide is not served in built environments', async ({ page }) => {
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const path of ['/', '/does-not-exist']) {
+  for (const path of ['/', '/does-not-exist', '/legal/health', '/unsubscribe?token=nope']) {
     test(`axe: ${path} in ${theme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(path);

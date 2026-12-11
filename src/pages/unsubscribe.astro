@@ -1,0 +1,51 @@
+---
+// One-click unsubscribe (SPEC §3). GET from the email link; POST from mail
+// clients' RFC 8058 List-Unsubscribe-Post. Both are idempotent.
+import { env } from 'cloudflare:workers';
+import { getDb } from '../db';
+import Base from '../layouts/Base.astro';
+import { unsubscribe } from '../server/newsletter';
+
+const token = Astro.url.searchParams.get('token')?.slice(0, 64) ?? '';
+const done = token ? await unsubscribe(getDb(env.DB), token) : false;
+if (Astro.request.method === 'POST') return new Response(null, { status: done ? 200 : 404 });
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<Base title="Unsubscribe" description="Newsletter preferences" breath="calm" noindex>
+  <section class="section unsub">
+    <div class="container measure stack" style="--stack: var(--s-6)">
+      {done ? (
+        <>
+          <h1 class="h2">You’re unsubscribed.</h1>
+          <p class="lead">We won’t email you again. Thank you for the time you spent with us.</p>
+        </>
+      ) : (
+        <>
+          <h1 class="h2">This link didn’t work.</h1>
+          <p class="lead">
+            It may be incomplete. Try the link in your most recent email, or reply to it and we’ll
+            remove you by hand.
+          </p>
+        </>
+      )}
+      <p>
+        <a class="btn btn-secondary" href="/">
+          Back to home
+        </a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .unsub {
+    min-height: calc(100svh - var(--nav-h) - 200px);
+    display: grid;
+    align-items: center;
+    text-align: center;
+  }
+  .unsub .measure {
+    margin-inline: auto;
+  }
+</style>

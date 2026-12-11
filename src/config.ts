@@ -7,6 +7,9 @@ export const HOLD_TOP_MS = 500;
 export const EXHALE_MS = 5000;
 export const HOLD_BOTTOM_MS = 500;
 
+/** Hero "one breath": the top hold is longer so the "Hold…" cue can be read. */
+export const GUIDED_HOLD_MS = 2000;
+
 /** Theme crossfade durations (SPEC §5.2). */
 export const THEME_SHADER_LERP_MS = 1200;
 export const THEME_UI_TRANSITION_MS = 400;

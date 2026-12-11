@@ -1,7 +1,7 @@
 // Breathing background (SPEC §5.1): one fixed full-viewport canvas, plain WebGL,
 // one fragment shader. Palette comes from the same CSS custom properties as the UI.
 import { THEME_SHADER_LERP_MS } from '../config';
-import { breathAt, onFrame, prefersReducedMotion, syncCssBreath } from './breath';
+import { breathValue, onFrame, prefersReducedMotion, syncCssBreath } from './breath';
 
 /** body[data-breath] values. `calm` = shop (slowed, dimmed); `static` = admin / reading. */
 type Mode = 'full' | 'calm' | 'static';
@@ -150,7 +150,7 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: WebGLPr
     const animated = !reduced && m.speed > 0;
     // Static frames sit mid-breath at a fixed, pleasant arrangement.
     const time = animated ? (now / 1000) * m.speed : 40;
-    const breath = animated ? breathAt(now * m.speed).value * m.amp : 0.5 * MODES.full.amp;
+    const breath = animated ? breathValue(now, m.speed) * m.amp : 0.5 * MODES.full.amp;
 
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uTime, time);

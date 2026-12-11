@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `SPEC.md` is the source of truth for this project. Build what it says. Where this file and the spec disagree, the spec wins; fix this file. Section references below (§N) point into `SPEC.md`.
 
-Status: Phase 1 (foundation) is done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
+Status: Phases 1 (foundation) and 2 (landing) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
 
 ## Commands
 
@@ -16,15 +16,20 @@ pnpm build                   # astro build → dist/ (set CLOUDFLARE_ENV=staging
 pnpm preview                 # build + wrangler dev on :8787 (what e2e and Lighthouse hit)
 pnpm lint                    # eslint + prettier --check;  pnpm format to fix
 pnpm check                   # wrangler types (regenerates worker-configuration.d.ts) + astro check
-pnpm test                    # vitest run;  single: pnpm vitest run src/lib/breath.test.ts -t "repeats"
-pnpm test:e2e                # build + playwright (desktop + mobile, includes axe in both themes)
+pnpm test                    # vitest in workerd;  single: pnpm vitest run src/lib/breath.test.ts -t "repeats"
+pnpm test:e2e                # build + playwright (desktop + mobile, axe in both themes); migrates + seeds local D1 first
 pnpm exec playwright test e2e/foundation.spec.ts -g "toggle" --project=desktop   # single e2e
 pnpm lhci                    # Lighthouse CI against a built site; asserts §13 budgets
+pnpm db:generate             # drizzle-kit: schema change in src/db/schema.ts → new SQL in drizzle/
 pnpm db:migrate:local        # apply drizzle/ migrations to local D1
+pnpm db:seed:local           # idempotent seed (scripts/seed.sql; dates relative to now)
+pnpm email:dev               # React Email preview of src/emails on :3030
+node scripts/og-image.mjs    # re-render static share images into public/og/
 pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangler deploy
 ```
 
-- Run `pnpm check` after changing `wrangler.toml` so the `Env` types match.
+- First run: `cp .dev.vars.example .dev.vars` (Turnstile test keys, which always pass), then `pnpm db:migrate:local && pnpm db:seed:local`.
+- Run `pnpm check` after changing `wrangler.toml` or `.dev.vars` so the `Env` types match.
 - `/styleguide` is a dev-only gallery of every shared component. It returns 404 in built environments.
 - CI (`.github/workflows/`): every PR runs lint → check → unit → build → e2e → Lighthouse. A merge to `main` deploys staging. Production is a manual `workflow_dispatch`.
 
@@ -32,12 +37,22 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 
 - `astro build` with `CLOUDFLARE_ENV` writes a flattened `dist/server/wrangler.json` and a `.wrangler/deploy/config.json` redirect. After a build, call `wrangler deploy` and `wrangler d1 …` **without** `--env`.
 - Astro sessions are disabled (`session: false`) so the adapter doesn't provision KV. The image service is `compile` (transforms at build only). Don't switch to the Cloudflare Images binding.
-- Unit tests are plain Node, so `cloudflare:workers` can't be imported there. Keep testable logic in modules that don't import `src/lib/site.ts`.
+- Unit tests run inside workerd (`@cloudflare/vitest-plugin`, entry stubbed by `test/worker.ts`). Modules that import `cloudflare:workers` work there, and `env.DB` is a real D1 with the `drizzle/` migrations applied. Storage is shared within a file, so `test/setup.ts` empties every table before each test. Test bindings are set in `vitest.config.ts`.
+- `fetch` mocks must return a new `Response` per call (`mockImplementation(async () => Response.json(…))`). A shared one has its body consumed after the first call.
+- e2e helpers live in `e2e/db.ts`: `query()` reads the local D1 that `wrangler dev` serves, and `DUMMY_TOKEN` is Cloudflare's token that the test secret accepts. The e2e server runs with `--var RATE_LIMIT_PER_HOUR:10000`.
+- Don't put `content-visibility: auto` on a section that contains an island. After an anchor jump, Chrome's IntersectionObserver misses it and `client:visible` never hydrates. `global.css` already excludes `.section:has(astro-island)`.
+- Shared zod schemas use `zod/mini` (functional `.check(...)` API). Classic `zod` adds about 27 KB gzipped to every form island.
+- Form islands render `disabled` submit buttons and `method="post"` until hydrated, so a native pre-hydration submit can't put personal data in a URL.
+- In `.astro` files, `getStaticPaths` is hoisted: data it needs must be defined inside it.
+- Email templates (`src/emails/*.tsx`) need a default export plus `PreviewProps`. Shared pieces go in `src/emails/_components/`, which the preview server ignores. Call templates as functions from `.ts` routes: `sendEmail(db, { element: Template(props), … })`.
 
 ## Architecture
 
 - A single Astro + TypeScript (strict) app on Cloudflare Workers (`@astrojs/cloudflare`), deployed with one `wrangler deploy` per environment. Environments are `local`, `staging` and `production`, set up as `[env.*]` blocks in `wrangler.toml`. Each has its own D1 database, R2 bucket, Stripe keys and Access app.
-- Pages are SSR by default with React islands only where something is interactive. The landing page sends almost no JS (§6). JS budgets per page are in §13 and are enforced in CI.
+- Pages are SSR by default, with islands only where something is interactive.
+  - **Public-site islands are Preact** (no compat), so they fit the §13 JS budgets. These live in `src/components/forms/` (the `PREACT` glob in `astro.config.mjs`). Each file starts with `/** @jsxImportSource preact */` and uses `preact/hooks` and DOM attribute names (`class`, `for`, `autocomplete`).
+  - **Admin and shared UI are React** (`src/components/ui/`, the TS default `jsxImportSource`). React costs about 65 KB gzipped, so never hydrate a React island on a public page. To add a public island, put it under a Preact-included path.
+  - The landing page sends almost no JS (§6). JS budgets per page are in §13 and are enforced in CI.
 - Data lives in D1 through Drizzle, with migrations committed to the repo. Schema is in §10. Better Auth owns the `user`, `session`, `account` and `verification` tables.
 - Course content is typed config/MDX in `src/content/course/`. The `lessons` table only mirrors lesson metadata so progress and analytics can join on it. There is no admin editor in v1.
 - One shared **breath engine** (`src/lib/breath.ts`) drives the WebGL background (`src/lib/background.ts`), the hero "one breath" interaction, course breath-pacer blocks and the CTA glow. Don't build a second timing loop (§5.1).
@@ -51,7 +66,17 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - Sheets are native `<dialog>`, which gives focus trap, Esc and focus restore for free.
   - Toasts go through the `$toasts` nanostore (`toast()`).
 - Text color tokens were tuned against the worst breath frame (two strongest blobs overlapping, peak inhale). Use `--accent-ink` for accent-colored text and `--accent` only for non-text (rings, focus, glow). If you change blob colors or `--blob-weights`, re-check AA contrast numerically: axe can't see the canvas.
-- Client state (the cart) lives in nanostores persisted to localStorage and is shared across islands. zod schemas are shared between client and server.
+- Client state (the cart) lives in nanostores persisted to localStorage and is shared across islands. zod schemas (`src/lib/schemas.ts`) are shared between client and server.
+- Server code lives in `src/server/`:
+  - `publicForm.ts`: the one pipeline every public form endpoint goes through (`handlePublicForm(request, route, schema, handler)`).
+  - `guard.ts`: Turnstile and the D1 rate limiter.
+  - `email.ts`: Resend over `fetch`, logging every attempt to `email_log`. Without `RESEND_API_KEY` it logs `failed`.
+  - `analytics.ts`: bot, admin and device filters plus the insert.
+  - `log.ts`: structured logs.
+  - Routes stay thin. Use `waitUntil` from `cloudflare:workers` for after-response work.
+- D1 timestamps are integer epoch milliseconds (`mode: 'timestamp_ms'`). Event times are UTC plus an IANA `timezone` column, and display uses `Intl` in that zone. `updated_at` has no trigger, so set it in code.
+- Client analytics: `track(type, meta?)` from `src/lib/analytics.ts`. It keeps a session id in `sessionStorage` and first-touch UTM/referrer, sent with `sendBeacon` to `/api/event`. Forms attach `attribution()` so requests join the funnel. Submit events (`*_submit`) are recorded server-side, not by the client.
+- Hero "one breath": `startGuided()` in the breath engine makes every breathing surface follow one guided cycle, crossfading with ambient breathing at both ends (`blendGuided`).
 
 ## Rules that are easy to break
 
