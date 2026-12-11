@@ -178,7 +178,7 @@ test.describe('SEO', () => {
 
   test('sitemap and robots', async ({ request }) => {
     const sitemap = await (await request.get('/sitemap.xml')).text();
-    expect(sitemap).toContain('<loc>http://localhost:4321/</loc>');
+    expect(sitemap).toContain('<loc>http://localhost:8787/</loc>');
     expect(sitemap).toContain('/legal/health</loc>');
     // Local and staging are never indexed.
     expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');

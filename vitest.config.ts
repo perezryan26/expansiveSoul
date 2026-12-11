@@ -15,6 +15,7 @@ export default defineConfig(async () => ({
           TURNSTILE_SECRET_KEY: 'test-secret',
           RESEND_API_KEY: '',
           ALERT_EMAILS: 'admin@example.com',
+          BETTER_AUTH_SECRET: 'test-secret-0123456789abcdef0123456789',
         },
       },
     }),

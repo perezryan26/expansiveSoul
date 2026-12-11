@@ -1,0 +1,48 @@
+---
+import { env } from 'cloudflare:workers';
+import SignInForm from '../components/forms/SignInForm';
+import Base from '../layouts/Base.astro';
+
+export const prerender = true;
+---
+
+<Base title="Sign in" description="Sign in with an email link or Google." breath="calm" noindex>
+  <section class="section auth-page">
+    <div class="container">
+      <div class="card auth-card stack" style="--stack: var(--s-6)">
+        <div class="stack" style="--stack: var(--s-2)">
+          <h1 class="h2">Sign in</h1>
+          <p class="muted">For the course and member prices in the shop.</p>
+        </div>
+        <SignInForm client:load siteKey={env.PUBLIC_TURNSTILE_SITE_KEY} />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .auth-page {
+    min-height: calc(100svh - var(--nav-h) - 200px);
+    display: grid;
+    align-items: center;
+  }
+  .auth-card {
+    max-width: 440px;
+    padding: clamp(var(--s-6), 4vw, var(--s-8));
+    margin-inline: auto;
+  }
+  .auth-card :global(.btn-lg) {
+    width: 100%;
+  }
+  .auth-card :global(.divider) {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .auth-card :global(.divider::before),
+  .auth-card :global(.divider::after) {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--border);
+  }
+</style>

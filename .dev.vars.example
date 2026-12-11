@@ -14,6 +14,8 @@ COURSE_PRICE_CENTS=14900
 FLAT_SHIPPING_CENTS=800
 BUNNY_LIBRARY_ID=
 BUNNY_TOKEN_KEY=
-BETTER_AUTH_SECRET=
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
+# Signs auth cookies. Local only; `openssl rand -base64 32` per real env.
+BETTER_AUTH_SECRET=local-dev-secret-change-me-0123456789abcdef
+# Google OAuth client (README). Placeholders let the rest of the site run.
+GOOGLE_CLIENT_ID=local-placeholder.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=local-placeholder

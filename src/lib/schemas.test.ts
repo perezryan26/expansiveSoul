@@ -3,6 +3,7 @@ import {
   analyticsEventSchema,
   fieldErrors,
   newsletterSchema,
+  safeNext,
   sessionRequestSchema,
 } from './schemas';
 
@@ -41,6 +42,22 @@ describe('sessionRequestSchema', () => {
     'accepts international phone %s',
     (phone) => expect(sessionRequestSchema.safeParse({ ...valid, phone }).success).toBe(true),
   );
+});
+
+describe('safeNext', () => {
+  it('keeps same-site paths and rejects everything else', () => {
+    expect(safeNext('/course/breath-basics?x=1')).toBe('/course/breath-basics?x=1');
+    for (const bad of [
+      null,
+      undefined,
+      '',
+      'https://evil.example',
+      '//evil.example',
+      '/\\evil.example',
+      'javascript:alert(1)',
+    ])
+      expect(safeNext(bad)).toBe('/account');
+  });
 });
 
 describe('newsletterSchema', () => {

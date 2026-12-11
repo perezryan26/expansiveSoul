@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { settled } from './db';
 import { expect, test } from '@playwright/test';
 
 const html = (page: import('@playwright/test').Page) => page.locator('html');
@@ -89,10 +90,18 @@ test('styleguide is not served in built environments', async ({ page }) => {
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const path of ['/', '/does-not-exist', '/legal/health', '/unsubscribe?token=nope']) {
+  for (const path of [
+    '/',
+    '/does-not-exist',
+    '/legal/health',
+    '/unsubscribe?token=nope',
+    '/signin',
+    '/signin?error=x',
+  ]) {
     test(`axe: ${path} in ${theme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(path);
+      await settled(page);
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

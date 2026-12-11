@@ -16,5 +16,7 @@ export default defineConfig({
   // so only local assets need transforming, and that happens at build: $0.
   adapter: cloudflare({ imageService: 'compile' }),
   integrations: [preact({ include: PREACT }), react({ exclude: PREACT })],
+  // signin.html is served at /signin (no trailing-slash redirect; matches canonicals).
+  build: { format: 'file' },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
 });

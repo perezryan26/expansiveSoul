@@ -15,9 +15,10 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    // Fresh schema + seed, then the built Worker. The limiter itself is unit-tested;
+    // Fresh schema + seed, then the built Worker. DOMAIN matches the port so auth
+    // origin checks and magic-link URLs point here. The limiter itself is unit-tested;
     // here it's raised so repeated runs from localhost don't lock themselves out.
-    command: `pnpm db:migrate:local && pnpm db:seed:local && wrangler dev --port ${PORT} --var RATE_LIMIT_PER_HOUR:10000`,
+    command: `pnpm db:migrate:local && pnpm db:seed:local && wrangler dev --port ${PORT} --var RATE_LIMIT_PER_HOUR:10000 --var DOMAIN:localhost:${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     env: { WRANGLER_HIDE_BANNER: 'true' },

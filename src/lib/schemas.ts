@@ -37,6 +37,15 @@ export type SessionRequestInput = z.infer<typeof sessionRequestSchema>;
 export const newsletterSchema = z.object({ email });
 export type NewsletterInput = z.infer<typeof newsletterSchema>;
 
+export const signInSchema = z.object({
+  email,
+  next: z.optional(z.string().check(z.maxLength(200))),
+});
+
+/** Where to land after sign-in: a same-site path only, else /account. */
+export const safeNext = (next?: string | null) =>
+  next && /^\/(?![/\\])/.test(next) ? next : '/account';
+
 const short = (max: number) => z.optional(z.string().check(z.maxLength(max)));
 
 /** First-touch attribution the client attaches to forms and beacons. */

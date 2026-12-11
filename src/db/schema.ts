@@ -1,5 +1,5 @@
 // D1 schema (SPEC §10). Timestamps are integer epoch milliseconds (UTC).
-// Tables are added phase by phase; Better Auth tables arrive in Phase 3.
+// Tables are added phase by phase. D1 enforces foreign keys.
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
@@ -126,4 +126,85 @@ export const analyticsEvents = sqliteTable(
     device: text('device', { enum: ['mobile', 'tablet', 'desktop'] }).notNull(),
   },
   (t) => [index('analytics_events_created_type_idx').on(t.createdAt, t.type)],
+);
+
+// ---- Better Auth (shape owned by Better Auth; ids and dates are set by it).
+const authDates = {
+  createdAt: ms('created_at').notNull(),
+  updatedAt: ms('updated_at').notNull(),
+};
+
+export const user = sqliteTable('user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+  image: text('image'),
+  ...authDates,
+});
+
+const userId = () =>
+  text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' });
+
+export const session = sqliteTable(
+  'session',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: ms('expires_at').notNull(),
+    token: text('token').notNull().unique(),
+    /** Always empty: IP tracking is disabled (SPEC §2). */
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    userId: userId(),
+    ...authDates,
+  },
+  (t) => [index('session_user_idx').on(t.userId)],
+);
+
+export const account = sqliteTable(
+  'account',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: userId(),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: ms('access_token_expires_at'),
+    refreshTokenExpiresAt: ms('refresh_token_expires_at'),
+    scope: text('scope'),
+    password: text('password'),
+    ...authDates,
+  },
+  (t) => [index('account_user_idx').on(t.userId)],
+);
+
+export const verification = sqliteTable(
+  'verification',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: ms('expires_at').notNull(),
+    ...authDates,
+  },
+  (t) => [index('verification_identifier_idx').on(t.identifier)],
+);
+
+// ---- Access (SPEC §1.1): paid = an unrevoked course entitlement.
+export const entitlements = sqliteTable(
+  'entitlements',
+  {
+    id: id(),
+    userId: userId(),
+    type: text('type', { enum: ['course'] }).notNull(),
+    source: text('source', { enum: ['stripe', 'comp'] }).notNull(),
+    stripeSessionId: text('stripe_session_id'),
+    grantedAt: now('granted_at'),
+    revokedAt: ms('revoked_at'),
+  },
+  (t) => [index('entitlements_user_idx').on(t.userId)],
 );

@@ -34,8 +34,8 @@ const current = (href: string) =>
       <span class="desktop-only">
         <ThemeToggle />
       </span>
-      <!-- Phase 3: becomes an avatar island fed by /api/me. Phase 4 adds the cart button. -->
-      <a class="btn btn-icon" href="/signin" aria-label="Sign in">
+      <!-- Anonymous in HTML (pages are cached); /api/me upgrades it after paint. -->
+      <a class="btn btn-icon account" href="/signin" aria-label="Sign in" data-account>
         <UserRound size={20} stroke-width={1.5} aria-hidden="true" />
       </a>
       <a class="btn btn-primary nav-cta desktop-only" href="/course">
@@ -78,6 +78,22 @@ const current = (href: string) =>
 </dialog>
 
 <script>
+  import { me } from '../lib/me';
+
+  me().then(({ signedIn, avatar }) => {
+    const link = document.querySelector<HTMLAnchorElement>('[data-account]');
+    if (!signedIn || !link) return;
+    link.href = '/account';
+    link.setAttribute('aria-label', 'Your account');
+    link.dataset.signedIn = '';
+    if (!avatar) return;
+    const img = new Image(28, 28);
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.src = avatar;
+    img.onload = () => link.replaceChildren(img);
+  });
+
   const sheet = document.getElementById('menu-sheet') as HTMLDialogElement;
   document.querySelector('[data-open-menu]')?.addEventListener('click', () => sheet.showModal());
   // Close on link tap (same-page anchors don't navigate away) and on backdrop click.
@@ -134,6 +150,14 @@ const current = (href: string) =>
     display: flex;
     align-items: center;
     gap: var(--s-1);
+  }
+  /* Signed in: an accent ring around the icon or avatar. */
+  .account[data-signed-in] {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .account :global(img) {
+    border-radius: 50%;
+    object-fit: cover;
   }
   .nav-cta {
     min-height: 34px;

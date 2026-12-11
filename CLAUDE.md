@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `SPEC.md` is the source of truth for this project. Build what it says. Where this file and the spec disagree, the spec wins; fix this file. Section references below (§N) point into `SPEC.md`.
 
-Status: Phases 1 (foundation) and 2 (landing) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
+Status: Phases 1 (foundation), 2 (landing) and 3 (auth & accounts) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
 
 ## Commands
 
@@ -43,6 +43,9 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 - Don't put `content-visibility: auto` on a section that contains an island. After an anchor jump, Chrome's IntersectionObserver misses it and `client:visible` never hydrates. `global.css` already excludes `.section:has(astro-island)`.
 - Shared zod schemas use `zod/mini` (functional `.check(...)` API). Classic `zod` adds about 27 KB gzipped to every form island.
 - Form islands render `disabled` submit buttons and `method="post"` until hydrated, so a native pre-hydration submit can't put personal data in a URL.
+- Static pages build as `name.html` (`build.format: 'file'`) so `/signin` isn't redirected to `/signin/`. Prerendered pages still read `cloudflare:workers` `env` at build, so per-env values (Turnstile site key) are baked in per `CLOUDFLARE_ENV`.
+- Better Auth's `baseURL` is `SITE_URL`, so `DOMAIN` must match the origin you browse: e2e runs `wrangler dev` with `--var DOMAIN:localhost:8787`. In e2e, `signIn(page, email)` from `e2e/db.ts` requests a real magic link and opens it (tokens are stored as `magic-link:<token>` in `verification`).
+- The page cache is skipped under `astro dev`. Test caching with `pnpm preview` or e2e.
 - In `.astro` files, `getStaticPaths` is hoisted: data it needs must be defined inside it.
 - Email templates (`src/emails/*.tsx`) need a default export plus `PreviewProps`. Shared pieces go in `src/emails/_components/`, which the preview server ignores. Call templates as functions from `.ts` routes: `sendEmail(db, { element: Template(props), … })`.
 
@@ -76,6 +79,12 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - Routes stay thin. Use `waitUntil` from `cloudflare:workers` for after-response work.
 - D1 timestamps are integer epoch milliseconds (`mode: 'timestamp_ms'`). Event times are UTC plus an IANA `timezone` column, and display uses `Intl` in that zone. `updated_at` has no trigger, so set it in code.
 - Client analytics: `track(type, meta?)` from `src/lib/analytics.ts`. It keeps a session id in `sessionStorage` and first-touch UTM/referrer, sent with `sendBeacon` to `/api/event`. Forms attach `attribution()` so requests join the funnel. Submit events (`*_submit`) are recorded server-side, not by the client.
+- Auth (`src/server/auth.ts`): `auth()` is created lazily inside a request; `getSession(request)` for pages and routes. `/api/auth/*` is Better Auth's catch-all.
+  - Email sign-in goes through `/api/signin` (the public form pipeline), which calls `auth().api.signInMagicLink`. The raw `/sign-in/magic-link` endpoint is disabled.
+  - IP tracking is off (sessions store `''`). Better Auth's own rate limiter is off (in-memory per isolate).
+  - Deleting an account uses Better Auth's `delete-user`, which needs a sign-in under a day old. FKs with `ON DELETE CASCADE` remove sessions, accounts and entitlements. New user-owned tables must cascade, except orders (`SET NULL`, §1.1).
+  - Paid = `isPaid(db, userId)` in `src/server/entitlements.ts`.
+- Caching (`src/middleware.ts`): `/`, `/shop`, `/shop/[slug]` are cached 60 s in the `pages` cache, keyed by path only. Those pages must never read the session. Per-user UI reads `me()` from `src/lib/me.ts` (one shared `/api/me` fetch per page); the nav account link is the first example.
 - Hero "one breath": `startGuided()` in the breath engine makes every breathing surface follow one guided cycle, crossfading with ambient breathing at both ends (`blendGuided`).
 
 ## Rules that are easy to break

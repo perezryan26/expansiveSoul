@@ -363,6 +363,12 @@
     --_bg: transparent;
     border-color: var(--border-strong);
   }
+  /* Destructive: red text, never a filled red slab. */
+  .btn-danger {
+    --_bg: transparent;
+    --_fg: var(--danger);
+    border-color: currentColor;
+  }
   .btn-lg {
     min-height: 52px;
     padding: 0 var(--s-8);
