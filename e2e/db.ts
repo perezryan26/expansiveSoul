@@ -1,4 +1,8 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 /** Query the local D1 that `wrangler dev` is serving (test helper). */
 export function query<T = Record<string, unknown>>(sql: string): T[] {
@@ -52,4 +56,35 @@ export async function settled(page: import('@playwright/test').Page) {
         .map((a) => a.finished.catch(() => undefined)),
     ),
   );
+}
+
+export const unique = (tag: string) =>
+  `e2e-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+
+export const userId = (email: string) =>
+  query<{ id: string }>(`SELECT id FROM user WHERE email = '${email}'`)[0]?.id ?? '';
+
+/** Post a Stripe event signed with the local STRIPE_WEBHOOK_SECRET (or with `headers`). */
+const secret = /^STRIPE_WEBHOOK_SECRET=(.*)$/m.exec(readFileSync('.dev.vars', 'utf8'))?.[1] ?? '';
+export function sendStripeEvent(page: Page, event: object, headers?: Record<string, string>) {
+  const data = JSON.stringify(event);
+  const t = Math.floor(Date.now() / 1000);
+  const v1 = createHmac('sha256', secret).update(`${t}.${data}`).digest('hex');
+  return page.request.post('/api/stripe/webhook', {
+    data,
+    headers: headers ?? {
+      'stripe-signature': `t=${t},v1=${v1}`,
+      'content-type': 'application/json',
+    },
+  });
+}
+
+/** axe: zero serious/critical issues (SPEC §15). */
+export async function expectAccessible(page: Page) {
+  await settled(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 }

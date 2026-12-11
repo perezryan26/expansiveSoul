@@ -3,6 +3,8 @@ import {
   analyticsEventSchema,
   fieldErrors,
   newsletterSchema,
+  progressSchema,
+  responseSchema,
   safeNext,
   sessionRequestSchema,
 } from './schemas';
@@ -77,5 +79,27 @@ describe('analyticsEventSchema', () => {
     const big = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`k${i}`, i]));
     expect(analyticsEventSchema.safeParse({ ...base, meta: big }).success).toBe(false);
     expect(analyticsEventSchema.safeParse({ ...base, meta: { event_id: 'x' } }).success).toBe(true);
+  });
+});
+
+describe('course schemas', () => {
+  it('progress: ids, a bounded position, optional completion', () => {
+    expect(progressSchema.safeParse({ lessonId: 'lesson-1', lastBlock: 'l1-intro' }).success).toBe(
+      true,
+    );
+    expect(progressSchema.safeParse({ lessonId: 'lesson-1', videoPositionS: -1 }).success).toBe(
+      false,
+    );
+    expect(progressSchema.safeParse({ lessonId: '' }).success).toBe(false);
+  });
+
+  it('responses: reflection text up to 5000 chars, or up to 3 check answers', () => {
+    const ok = (response: unknown) => responseSchema.safeParse({ blockId: 'b', response }).success;
+    expect(ok({ text: 'I noticed my shoulders.' })).toBe(true);
+    expect(ok({ text: 'x'.repeat(5001) })).toBe(false);
+    expect(ok({ answers: [0, null, 2] })).toBe(true);
+    expect(ok({ answers: [0, 1, 2, 3] })).toBe(false);
+    expect(ok({ answers: [12] })).toBe(false);
+    expect(ok({ html: '<b>' })).toBe(false);
   });
 });

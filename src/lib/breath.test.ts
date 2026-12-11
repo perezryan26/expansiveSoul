@@ -80,4 +80,18 @@ describe('blendGuided', () => {
       prev = v;
     }
   });
+
+  it('runs several rounds, and an early stop blends back without a jump', () => {
+    const r = { ...g, rounds: 3 };
+    // Top hold of the third round is still guided.
+    expect(blendGuided(1000 + 2 * d + GUIDED.inhaleMs + 100, 0.2, r)).toBeCloseTo(1);
+    const stopped = { ...r, stoppedAt: 1000 + d + GUIDED.inhaleMs / 2 };
+    let prev = blendGuided(stopped.stoppedAt - 10, 0.6, stopped);
+    for (let t = stopped.stoppedAt; t <= stopped.stoppedAt + GUIDE_BLEND_MS + 10; t += 10) {
+      const v = blendGuided(t, 0.6, stopped);
+      expect(Math.abs(v - prev)).toBeLessThan(0.03);
+      prev = v;
+    }
+    expect(prev).toBe(0.6);
+  });
 });

@@ -22,6 +22,13 @@
       "when": 1796966201451,
       "tag": "0002_store",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796997760798,
+      "tag": "0003_course",
+      "breakpoints": true
     }
   ]
 }

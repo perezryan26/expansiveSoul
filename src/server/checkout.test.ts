@@ -3,6 +3,7 @@ import type { products } from '../db/schema';
 import { memberPrice } from '../lib/pricing';
 import {
   cartSessionParams,
+  courseSessionParams,
   checkCart,
   decodeItems,
   encodeItems,
@@ -130,6 +131,37 @@ describe('cartSessionParams', () => {
       unitPriceCents: 123459,
     });
     expect(cartSessionParams(base).metadata).toEqual({ kind: 'cart', items: 'p1:2:2400' });
+  });
+});
+
+describe('courseSessionParams', () => {
+  it('is one digital line with the course tax code, linked to the user, no shipping', () => {
+    const p = courseSessionParams({
+      siteUrl: 'https://x.test',
+      priceCents: 14900,
+      user: { id: 'u1', email: 'a@b.c' },
+      productName: 'Course',
+    });
+    expect(p.line_items).toEqual([
+      {
+        quantity: 1,
+        price_data: {
+          currency: 'usd',
+          unit_amount: 14900,
+          tax_behavior: 'exclusive',
+          product_data: { name: 'Course', tax_code: TAX_CODE.course },
+        },
+      },
+    ]);
+    expect(p).toMatchObject({
+      automatic_tax: { enabled: true },
+      client_reference_id: 'u1',
+      customer_email: 'a@b.c',
+      metadata: { kind: 'course' },
+      success_url: 'https://x.test/course?session_id={CHECKOUT_SESSION_ID}',
+    });
+    expect(p.discounts).toBeUndefined();
+    expect(p.shipping_options).toBeUndefined();
   });
 });
 

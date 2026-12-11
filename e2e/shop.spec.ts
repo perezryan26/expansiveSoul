@@ -1,11 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { query, settled, signIn } from './db';
-
-const unique = (tag: string) =>
-  `e2e-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+import { expectAccessible, query, sendStripeEvent as send, settled, signIn, unique } from './db';
 const AMETHYST = 'seed-prod-amethyst';
 const CLEAR = 'seed-prod-clear'; // seeded sold out
 const DRAFT = 'seed-prod-draft';
@@ -173,16 +167,6 @@ test.describe('checkout API', () => {
 });
 
 test.describe('Stripe webhook', () => {
-  const secret = /^STRIPE_WEBHOOK_SECRET=(.*)$/m.exec(readFileSync('.dev.vars', 'utf8'))![1]!;
-  const signed = (payload: string) => {
-    const t = Math.floor(Date.now() / 1000);
-    const v1 = createHmac('sha256', secret).update(`${t}.${payload}`).digest('hex');
-    return { 'stripe-signature': `t=${t},v1=${v1}`, 'content-type': 'application/json' };
-  };
-  const send = (page: Page, event: object, headers?: Record<string, string>) => {
-    const data = JSON.stringify(event);
-    return page.request.post('/api/stripe/webhook', { data, headers: headers ?? signed(data) });
-  };
   const stock = () =>
     query<{ stock: number }>(`SELECT stock FROM products WHERE id = '${AMETHYST}'`)[0]!.stock;
 
@@ -275,14 +259,7 @@ test.describe('success page', () => {
 for (const theme of ['light', 'dark'] as const) {
   test(`axe: shop, product, quick-look and bag in ${theme}`, async ({ page, isMobile }) => {
     await page.emulateMedia({ colorScheme: theme });
-    const check = async () => {
-      await settled(page);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
-    };
+    const check = () => expectAccessible(page);
     await page.goto('/shop');
     await check();
     if (!isMobile) {

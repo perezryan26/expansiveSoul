@@ -18,6 +18,11 @@ const pages = {
     title: 'Small things to <em>hold</em>.',
     sub: 'A few natural crystals, chosen by hand.',
   },
+  course: {
+    eyebrow: 'Expansive Soul · Course',
+    title: 'Three lessons to <em>breathe</em> with.',
+    sub: 'Short, gentle, guided. Start with a free intro.',
+  },
 };
 
 const html = ({ eyebrow, title, sub }) => `<!doctype html><html><head><style>

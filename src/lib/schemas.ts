@@ -59,6 +59,30 @@ export const cartCheckoutSchema = z.object({
 });
 export type CartCheckoutInput = z.infer<typeof cartCheckoutSchema>;
 
+const blockId = z.string().check(z.minLength(1), z.maxLength(64));
+
+/** Course autosave (SPEC §8.3). The server checks ids against content and entitlement. */
+export const progressSchema = z.object({
+  lessonId: blockId,
+  lastBlock: z.optional(blockId),
+  videoPositionS: z.optional(z.int().check(z.gte(0), z.lte(86_400))),
+  completed: z.optional(z.boolean()),
+});
+export type ProgressInput = z.infer<typeof progressSchema>;
+
+export const reflectionResponse = z.object({
+  text: z.string().check(z.maxLength(5000, 'Please keep it under 5000 characters.')),
+});
+/** Chosen option per question (null = unanswered). */
+export const checkResponse = z.object({
+  answers: z.array(z.nullable(z.int().check(z.gte(0), z.lte(9)))).check(z.maxLength(3)),
+});
+export const responseSchema = z.object({
+  blockId,
+  response: z.union([reflectionResponse, checkResponse]),
+});
+export type ResponseInput = z.infer<typeof responseSchema>;
+
 const short = (max: number) => z.optional(z.string().check(z.maxLength(max)));
 
 /** First-touch attribution the client attaches to forms and beacons. */

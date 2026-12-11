@@ -2,6 +2,7 @@
 import { render } from '@react-email/render';
 import { describe, expect, it } from 'vitest';
 import AdminAlert from './AdminAlert';
+import CourseWelcome from './CourseWelcome';
 import NewsletterWelcome, { subject as newsletterSubject } from './NewsletterWelcome';
 import SessionRequestReceived from './SessionRequestReceived';
 
@@ -27,6 +28,13 @@ describe('email templates', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;');
     expect(html).toContain('within 3 days');
+  });
+
+  it('course welcome links lesson 1 and the health note', async () => {
+    const p = CourseWelcome.PreviewProps;
+    const text = await render(CourseWelcome(p), { plainText: true });
+    expect(text).toContain(p.lessonUrl);
+    expect(text).toContain(p.healthUrl);
   });
 
   it('admin alert lists every row and the CTA', async () => {

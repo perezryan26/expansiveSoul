@@ -18,7 +18,7 @@ export default defineConfig({
     // Fresh schema + seed, then the built Worker. DOMAIN matches the port so auth
     // origin checks and magic-link URLs point here. The limiter itself is unit-tested;
     // here it's raised so repeated runs from localhost don't lock themselves out.
-    command: `pnpm db:migrate:local && pnpm db:seed:local && wrangler dev --port ${PORT} --var RATE_LIMIT_PER_HOUR:10000 --var DOMAIN:localhost:${PORT}`,
+    command: `pnpm db:migrate:local && pnpm db:seed:local && wrangler dev --port ${PORT} --var RATE_LIMIT_PER_HOUR:10000 --var DOMAIN:localhost:${PORT} --var BUNNY_LIBRARY_ID:e2e-lib --var BUNNY_TOKEN_KEY:e2e-key`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     env: { WRANGLER_HIDE_BANNER: 'true' },

@@ -3,6 +3,7 @@ import { env, waitUntil } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import type Stripe from 'stripe';
 import { getDb } from '../../../db';
+import { courseWelcome } from '../../../server/courseWelcome';
 import { orderAlert } from '../../../server/orderAlert';
 import { handleStripeEvent } from '../../../server/orders';
 import { errorFields, log, requestId } from '../../../server/log';
@@ -37,6 +38,8 @@ export const POST: APIRoute = async ({ request }) => {
       result: result.kind,
     });
     if (result.kind === 'order') waitUntil(orderAlert(db, result.orderId));
+    if (result.kind === 'course' && result.granted && result.email)
+      waitUntil(courseWelcome(db, result.email, result.userId));
     return Response.json({ received: true });
   } catch (e) {
     log('error', 'webhook.failed', {

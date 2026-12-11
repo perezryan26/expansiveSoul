@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `SPEC.md` is the source of truth for this project. Build what it says. Where this file and the spec disagree, the spec wins; fix this file. Section references below (§N) point into `SPEC.md`.
 
-Status: Phases 1 (foundation), 2 (landing), 3 (auth & accounts) and 4 (store) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
+Status: Phases 1 (foundation), 2 (landing), 3 (auth & accounts), 4 (store) and 5 (course) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
 
 ## Commands
 
@@ -49,6 +49,7 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 - `Astro.rewrite('/404')` fails on Workers for the prerendered 404. To 404 from an SSR page, serve `env.ASSETS.fetch('/404.html')` with status 404 (see `shop/[slug].astro`).
 - Seed rows referenced by FKs (products) use `INSERT … ON CONFLICT DO UPDATE`, not `INSERT OR REPLACE` (a replace deletes the row and trips the FK).
 - e2e: `settled(page)` waits for `client:load`/`client:idle` islands to hydrate and finite animations to end. Use it before hover tests and axe. Webhook e2e signs payloads with `STRIPE_WEBHOOK_SECRET` from `.dev.vars`; real Stripe checkout isn't exercised locally (no test key), so session params are unit-tested.
+- e2e fakes Bunny with `--var BUNNY_*` and routes `iframe.mediadelivery.net` to a stub. `client:visible` blocks must be scrolled into view and hydrated before interacting (see `block()` in `e2e/course.spec.ts`).
 - The page cache is skipped under `astro dev`. Test caching with `pnpm preview` or e2e.
 - In `.astro` files, `getStaticPaths` is hoisted: data it needs must be defined inside it.
 - Email templates (`src/emails/*.tsx`) need a default export plus `PreviewProps`. Shared pieces go in `src/emails/_components/`, which the preview server ignores. Call templates as functions from `.ts` routes: `sendEmail(db, { element: Template(props), … })`.
@@ -57,7 +58,7 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 
 - A single Astro + TypeScript (strict) app on Cloudflare Workers (`@astrojs/cloudflare`), deployed with one `wrangler deploy` per environment. Environments are `local`, `staging` and `production`, set up as `[env.*]` blocks in `wrangler.toml`. Each has its own D1 database, R2 bucket, Stripe keys and Access app.
 - Pages are SSR by default, with islands only where something is interactive.
-  - **Public-site islands are Preact** (no compat), so they fit the §13 JS budgets. These live in `src/components/forms/` and `src/components/shop/` (the `PREACT` glob in `astro.config.mjs`). Each file starts with `/** @jsxImportSource preact */` and uses `preact/hooks` and DOM attribute names (`class`, `for`, `autocomplete`).
+  - **Public-site islands are Preact** (no compat), so they fit the §13 JS budgets. These live in `src/components/forms/`, `shop/` and `course/` (the `PREACT` glob in `astro.config.mjs`). Each file starts with `/** @jsxImportSource preact */` and uses `preact/hooks` and DOM attribute names (`class`, `for`, `autocomplete`).
   - **Admin and shared UI are React** (`src/components/ui/`, the TS default `jsxImportSource`). React costs about 65 KB gzipped, so never hydrate a React island on a public page. To add a public island, put it under a Preact-included path.
   - The landing page sends almost no JS (§6). JS budgets per page are in §13 and are enforced in CI.
 - Data lives in D1 through Drizzle, with migrations committed to the repo. Schema is in §10. Better Auth owns the `user`, `session`, `account` and `verification` tables.
@@ -95,7 +96,14 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - Checkout (`src/server/checkout.ts`): `checkCart()` re-reads D1 and returns 409 problems (`unavailable`, `stock`) before any Stripe call; `cartSessionParams()` builds inline prices, tax codes, flat US shipping and the member coupon. Cart lines ride in session metadata (`id:qty:unitCents`), which caps a bag at `CART_MAX_LINES` (500-char metadata limit).
   - Webhook (`src/server/orders.ts`): each event's writes and its `processed_webhooks` row commit in one `db.batch` (a transaction). Oversell flags `attention` before decrementing; stock never goes below 0. Orders keep `stripe_payment_intent_id` (refund lookup) and `receipt_url` (best-effort).
   - Product images: `mediaUrl(key)` in `site.ts` (R2 key → `media.DOMAIN`; `/…` keys are local placeholders in `public/products/`).
-- Hero "one breath": `startGuided()` in the breath engine makes every breathing surface follow one guided cycle, crossfading with ambient breathing at both ends (`blendGuided`).
+- Hero "one breath": `startGuided()` in the breath engine makes every breathing surface follow one guided cycle, crossfading with ambient breathing at both ends (`blendGuided`). Course pacers pass `rounds`; `stopGuided()` holds the breath where it is and blends back.
+- Course (§8):
+  - Content is typed config in `src/content/course/lessons.ts`. Block ids are stable keys for progress and responses: never rename one that has shipped.
+  - Gating lives in `src/server/course.ts`: `visibleBlocks(lesson, paid)` is the only way pages get blocks. Lessons without preview blocks redirect non-paid users to their locked card on `/course`. Paid-only APIs use `paidUser(request)` (401/403).
+  - The `lessons` table is upserted from content in the same batch as every progress/response write (`upsertLesson`); no seed or migration needed when content changes.
+  - Videos: islands fetch `GET /api/course/video?block=` for a signed Bunny embed URL (15 min expiry) when near the viewport. Without `BUNNY_*` it returns 503 and the block shows a placeholder.
+  - Course purchase: `POST /api/checkout/course` is a plain form (303 to Stripe). The grant happens in the webhook **or** on the return to `/course?session_id=`, whichever is first: `entitlements.stripe_session_id` is unique and only the inserting call sends the welcome. Refunds revoke by `stripe_payment_intent_id`.
+  - Client autosave (`src/lib/course.ts`) is debounced and flushes on `pagehide`. The health acknowledgement is asked once per user (`health_ack`) before the first pacer starts.
 
 ## Rules that are easy to break
 

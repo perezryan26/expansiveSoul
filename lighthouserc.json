@@ -3,7 +3,11 @@
     "collect": {
       "startServerCommand": "pnpm exec wrangler dev --port 8788",
       "startServerReadyPattern": "Ready on",
-      "url": ["http://localhost:8788/", "http://localhost:8788/shop"],
+      "url": [
+        "http://localhost:8788/",
+        "http://localhost:8788/shop",
+        "http://localhost:8788/course/arriving"
+      ],
       "numberOfRuns": 3,
       "settings": {
         "formFactor": "mobile",
@@ -188,6 +192,96 @@
               "error",
               {
                 "maxNumericValue": 46080
+              }
+            ]
+          }
+        },
+        {
+          "matchingUrlPattern": "/course/arriving$",
+          "assertions": {
+            "categories:performance": [
+              "error",
+              {
+                "minScore": 0.95
+              }
+            ],
+            "categories:accessibility": [
+              "error",
+              {
+                "minScore": 0.95
+              }
+            ],
+            "largest-contentful-paint": [
+              "error",
+              {
+                "maxNumericValue": 1800
+              }
+            ],
+            "cumulative-layout-shift": [
+              "error",
+              {
+                "maxNumericValue": 0.05
+              }
+            ],
+            "total-blocking-time": [
+              "error",
+              {
+                "maxNumericValue": 150
+              }
+            ],
+            "document-title": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "meta-description": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "http-status-code": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "link-text": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "crawlable-anchors": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "canonical": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "hreflang": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "image-alt": [
+              "error",
+              {
+                "minScore": 1
+              }
+            ],
+            "structured-data": "off",
+            "resource-summary:script:size": [
+              "error",
+              {
+                "maxNumericValue": 81920
               }
             ]
           }

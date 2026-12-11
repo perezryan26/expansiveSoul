@@ -1,7 +1,7 @@
 // D1 schema (SPEC §10). Timestamps are integer epoch milliseconds (UTC).
 // Tables are added phase by phase. D1 enforces foreign keys.
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 const id = () =>
   text('id')
@@ -202,11 +202,17 @@ export const entitlements = sqliteTable(
     userId: userId(),
     type: text('type', { enum: ['course'] }).notNull(),
     source: text('source', { enum: ['stripe', 'comp'] }).notNull(),
-    stripeSessionId: text('stripe_session_id'),
+    /** Unique: the webhook and the return to /course may both grant; the first wins. */
+    stripeSessionId: text('stripe_session_id').unique(),
+    /** For refunds (charge.refunded carries the payment intent). */
+    stripePaymentIntentId: text('stripe_payment_intent_id'),
     grantedAt: now('granted_at'),
     revokedAt: ms('revoked_at'),
   },
-  (t) => [index('entitlements_user_idx').on(t.userId)],
+  (t) => [
+    index('entitlements_user_idx').on(t.userId),
+    index('entitlements_payment_intent_idx').on(t.stripePaymentIntentId),
+  ],
 );
 
 // ---- Store (SPEC §7, §10). Prices are integer cents.
@@ -294,3 +300,52 @@ export const processedWebhooks = sqliteTable('processed_webhooks', {
   stripeEventId: text('stripe_event_id').primaryKey(),
   processedAt: now('processed_at'),
 });
+
+// ---- Course (SPEC §8, §10). Content lives in src/content/course/; `lessons` mirrors
+// its metadata (upserted on write, see src/server/course.ts) so progress can join on it.
+export const lessons = sqliteTable('lessons', {
+  id: text('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+  durationMin: integer('duration_min').notNull(),
+  isPreview: integer('is_preview', { mode: 'boolean' }).notNull(),
+  bunnyVideoId: text('bunny_video_id'),
+});
+
+const lessonId = () =>
+  text('lesson_id')
+    .notNull()
+    .references(() => lessons.id);
+
+export const healthAck = sqliteTable('health_ack', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  acknowledgedAt: now('acknowledged_at'),
+});
+
+export const lessonProgress = sqliteTable(
+  'lesson_progress',
+  {
+    userId: userId(),
+    lessonId: lessonId(),
+    lastBlock: text('last_block'),
+    videoPositionS: integer('video_position_s').notNull().default(0),
+    completedAt: ms('completed_at'),
+    updatedAt: now('updated_at'),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId] })],
+);
+
+export const lessonResponses = sqliteTable(
+  'lesson_responses',
+  {
+    userId: userId(),
+    lessonId: lessonId(),
+    blockId: text('block_id').notNull(),
+    response: text('response', { mode: 'json' }).$type<unknown>().notNull(),
+    updatedAt: now('updated_at'),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.lessonId, t.blockId] })],
+);

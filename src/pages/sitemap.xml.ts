@@ -3,11 +3,13 @@ import type { APIRoute } from 'astro';
 import { and, eq, gt, max } from 'drizzle-orm';
 import { getDb } from '../db';
 import { events } from '../db/schema';
+import { LESSONS } from '../content/course/lessons';
+import { hasPreview } from '../server/course';
 import { activeProducts } from '../server/products';
 import { SITE_URL } from '../lib/site';
 
 // Events live on the landing page (they link out to external RSVPs), so they
-// show up as the landing page's lastmod. Phase 5 adds /course.
+// show up as the landing page's lastmod. Lessons with a public intro are listed.
 export const GET: APIRoute = async () => {
   const db = getDb(env.DB);
   const items = await activeProducts(db);
@@ -23,6 +25,8 @@ export const GET: APIRoute = async () => {
       lastmod: items.reduce<Date | null>((m, p) => (!m || p.updatedAt > m ? p.updatedAt : m), null),
     },
     ...items.map((p) => ({ path: `/shop/${p.slug}`, lastmod: p.updatedAt })),
+    { path: '/course' },
+    ...LESSONS.filter(hasPreview).map((l) => ({ path: `/course/${l.slug}` })),
     ...['privacy', 'terms', 'shipping-returns', 'health'].map((s) => ({ path: `/legal/${s}` })),
   ];
   const body =

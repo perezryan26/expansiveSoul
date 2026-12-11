@@ -3,7 +3,9 @@ import { eq } from 'drizzle-orm';
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '../db';
-import { orderItems, orders, products, user } from '../db/schema';
+import { entitlements, orderItems, orders, products, user } from '../db/schema';
+import { grantCourse } from './course';
+import { isPaid } from './entitlements';
 import { handleStripeEvent } from './orders';
 
 const db = getDb(env.DB);
@@ -149,6 +151,7 @@ describe('charge.refunded', () => {
     expect(await handleStripeEvent(db, refunded('r1', 'pi_e1'), receipt)).toEqual({
       kind: 'refund',
       orders: 1,
+      revoked: 0,
     });
     expect((await db.select().from(orders).get())!.status).toBe('refunded');
     expect(await handleStripeEvent(db, refunded('r1', 'pi_e1'), receipt)).toEqual({
@@ -162,5 +165,72 @@ describe('charge.refunded', () => {
       kind: 'ignored',
     });
     expect((await db.select().from(orders).get())!.status).toBe('paid');
+  });
+});
+
+describe('course purchase', () => {
+  const course = (id: string, over: Partial<Stripe.Checkout.Session> = {}) =>
+    completed(id, { client_reference_id: 'u1', metadata: { kind: 'course' }, ...over });
+
+  beforeEach(async () => {
+    const at = new Date();
+    await db
+      .insert(user)
+      .values({ id: 'u1', name: '', email: 'u1@example.com', createdAt: at, updatedAt: at });
+  });
+
+  it('grants access once; a replayed or duplicate-session event changes nothing', async () => {
+    expect(await handleStripeEvent(db, course('c1'), receipt)).toEqual({
+      kind: 'course',
+      userId: 'u1',
+      email: 'buyer@example.com',
+      granted: true,
+    });
+    expect(await isPaid(db, 'u1')).toBe(true);
+    expect(await handleStripeEvent(db, course('c1'), receipt)).toEqual({ kind: 'duplicate' });
+    // Same session, new event id (e.g. async_payment_succeeded after completed).
+    expect(
+      await handleStripeEvent(db, course('c2', { id: 'cs_c1', payment_intent: 'pi_c1' }), receipt),
+    ).toMatchObject({ kind: 'course', granted: false });
+    expect(await db.select().from(entitlements)).toHaveLength(1);
+    expect(await db.select().from(orders)).toHaveLength(0);
+  });
+
+  it('the return to /course and the webhook share one grant', async () => {
+    const granted = await grantCourse(db, {
+      userId: 'u1',
+      sessionId: 'cs_c1',
+      paymentIntentId: 'pi_c1',
+    });
+    expect(granted).toHaveLength(1);
+    expect(await handleStripeEvent(db, course('c1'), receipt)).toMatchObject({ granted: false });
+  });
+
+  it('ignores a buyer who deleted their account, and unpaid sessions', async () => {
+    await db.delete(user);
+    expect(await handleStripeEvent(db, course('c1'), receipt)).toEqual({ kind: 'ignored' });
+    expect(
+      await handleStripeEvent(db, course('c2', { payment_status: 'unpaid' }), receipt),
+    ).toEqual({ kind: 'ignored' });
+    expect(await db.select().from(entitlements)).toHaveLength(0);
+  });
+
+  it('a full refund revokes access; comps are untouched', async () => {
+    await handleStripeEvent(db, course('c1'), receipt);
+    await db.insert(entitlements).values({ userId: 'u1', type: 'course', source: 'comp' });
+    expect(await handleStripeEvent(db, refunded('r1', 'pi_c1'), receipt)).toEqual({
+      kind: 'refund',
+      orders: 0,
+      revoked: 1,
+    });
+    const rows = await db.select().from(entitlements);
+    expect(rows.find((r) => r.source === 'stripe')!.revokedAt).toBeInstanceOf(Date);
+    expect(rows.find((r) => r.source === 'comp')!.revokedAt).toBeNull();
+  });
+
+  it('refund without a comp leaves the user unpaid', async () => {
+    await handleStripeEvent(db, course('c1'), receipt);
+    await handleStripeEvent(db, refunded('r1', 'pi_c1'), receipt);
+    expect(await isPaid(db, 'u1')).toBe(false);
   });
 });

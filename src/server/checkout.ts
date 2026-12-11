@@ -9,6 +9,8 @@ type Product = typeof products.$inferSelect;
 export const TAX_CODE = {
   goods: 'txcd_99999999', // general tangible goods
   shipping: 'txcd_92010001',
+  // On-demand online course, pre-recorded video, streamed (not downloadable). Owner: confirm.
+  course: 'txcd_20060158',
 } as const;
 
 export type CartProblem = { error: 'unavailable' | 'stock'; productId: string; stock?: number };
@@ -91,5 +93,36 @@ export function cartSessionParams(o: {
     metadata: { kind: 'cart', items: encodeItems(o.lines) },
     success_url: `${o.siteUrl}/shop/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${o.siteUrl}/shop`,
+  };
+}
+
+/** The course (SPEC §1.1): signed-in only, one-time, digital. Returns to /course. */
+export function courseSessionParams(o: {
+  siteUrl: string;
+  priceCents: number;
+  user: { id: string; email: string };
+  productName: string;
+}): Stripe.Checkout.SessionCreateParams {
+  return {
+    mode: 'payment',
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: 'usd',
+          unit_amount: o.priceCents,
+          tax_behavior: 'exclusive',
+          product_data: { name: o.productName, tax_code: TAX_CODE.course },
+        },
+      },
+    ],
+    automatic_tax: { enabled: true },
+    // Stripe Tax needs an address for digital goods; billing only, never stored by us.
+    billing_address_collection: 'required',
+    client_reference_id: o.user.id,
+    customer_email: o.user.email,
+    metadata: { kind: 'course' },
+    success_url: `${o.siteUrl}/course?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${o.siteUrl}/course`,
   };
 }

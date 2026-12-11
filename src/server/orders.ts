@@ -5,11 +5,13 @@ import type Stripe from 'stripe';
 import type { Db } from '../db';
 import { orderItems, orders, processedWebhooks, products, user } from '../db/schema';
 import { decodeItems } from './checkout';
+import { courseSession, grantCourse, revokeCourse } from './course';
 
 export type Handled =
   | { kind: 'duplicate' | 'ignored' }
   | { kind: 'order'; orderId: string; status: 'paid' | 'attention' }
-  | { kind: 'refund'; orders: number };
+  | { kind: 'course'; userId: string; email: string | null; granted: boolean }
+  | { kind: 'refund'; orders: number; revoked: number };
 
 const markProcessed = (db: Db, eventId: string) =>
   db.insert(processedWebhooks).values({ stripeEventId: eventId });
@@ -32,8 +34,27 @@ export async function handleStripeEvent(
     case 'checkout.session.async_payment_succeeded': {
       const s = event.data.object;
       // Async methods complete unpaid; async_payment_succeeded follows.
-      if (s.payment_status !== 'paid' || s.metadata?.kind !== 'cart') return { kind: 'ignored' };
-      return createOrder(db, event.id, s, receiptUrl);
+      if (s.payment_status !== 'paid') return { kind: 'ignored' };
+      if (s.metadata?.kind === 'cart') return createOrder(db, event.id, s, receiptUrl);
+      const course = courseSession(s);
+      if (!course) return { kind: 'ignored' };
+      // The buyer may have deleted their account since; nothing to grant then.
+      const exists = await db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, course.userId))
+        .get();
+      if (!exists) {
+        await markProcessed(db, event.id);
+        return { kind: 'ignored' };
+      }
+      const [granted] = await db.batch([grantCourse(db, course), markProcessed(db, event.id)]);
+      return {
+        kind: 'course',
+        userId: course.userId,
+        email: s.customer_details?.email ?? s.customer_email ?? null,
+        granted: granted.length > 0,
+      };
     }
     case 'charge.refunded': {
       const charge = event.data.object;
@@ -43,16 +64,16 @@ export async function handleStripeEvent(
           ? charge.payment_intent
           : charge.payment_intent?.id;
       if (!charge.refunded || !pi) return { kind: 'ignored' };
-      // Phase 5: a refunded course session also revokes its entitlement here.
-      const [updated] = await db.batch([
+      const [updated, revoked] = await db.batch([
         db
           .update(orders)
           .set({ status: 'refunded' })
           .where(eq(orders.stripePaymentIntentId, pi))
           .returning({ id: orders.id }),
+        revokeCourse(db, pi),
         markProcessed(db, event.id),
       ]);
-      return { kind: 'refund', orders: updated.length };
+      return { kind: 'refund', orders: updated.length, revoked: revoked.length };
     }
     default:
       return { kind: 'ignored' };
