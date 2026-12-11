@@ -52,6 +52,9 @@ test.describe('quick-look', () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    // The pointer is still over the card: it must not reopen after the hover delay.
+    await page.waitForTimeout(400);
+    await expect(dialog).toBeHidden();
 
     const button = page.getByRole('button', { name: 'Quick look: TODO: Rose quartz palm stone' });
     await button.focus();

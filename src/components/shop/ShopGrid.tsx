@@ -57,7 +57,16 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
     );
   }, [open]);
 
-  const close = () => dialog.current?.close();
+  // Set before the dialog disappears: the pointer can re-enter the card underneath before the
+  // async `close` event, and its hover timer would reopen the quick-look.
+  const suppress = () => {
+    clearTimeout(hover.current);
+    suppressed.current = open?.card ?? null;
+  };
+  const close = () => {
+    suppress();
+    dialog.current?.close();
+  };
 
   return (
     <>
@@ -135,8 +144,9 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
         ref={dialog}
         class={`sheet quicklook${open?.mode === 'anchored' ? ' anchored' : ''}`}
         aria-labelledby="ql-title"
+        onCancel={suppress}
         onClose={() => {
-          suppressed.current = open?.card ?? null;
+          suppress();
           setOpen(null);
         }}
         onClick={(e) => e.target === e.currentTarget && close()}
