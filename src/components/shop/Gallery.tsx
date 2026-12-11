@@ -1,4 +1,5 @@
 /** @jsxImportSource preact */
+import { srcSet } from '../../lib/images';
 import { ChevronLeft, ChevronRight } from 'lucide-preact';
 import { useRef } from 'preact/hooks';
 
@@ -32,6 +33,8 @@ export default function Gallery({
           <img
             key={src}
             src={src}
+            srcset={srcSet(src)}
+            sizes="(min-width: 960px) 50vw, 100vw"
             alt={`${name}, photo ${i + 1} of ${images.length}`}
             width={800}
             height={800}

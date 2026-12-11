@@ -1,0 +1,24 @@
+{
+  "note": "Test-only Cloudflare Access signing key for e2e. Never used outside local tests.",
+  "public": {
+    "kty": "RSA",
+    "n": "x3xpm1bqwy6SWx465gLfIHvgJu6OpbP69FkQ51UVpHFlEGR2jbTbPmOOX0kgtNELbbhgxIo-5VYKJIHe2jpwRrQ4QymkbssZhSMAeypizW2omDnnB8G07qQUP842Os6bVqMxQrfZ9M2FQnjMRy3QucJn-9s837yxFPWWeJDwLunIYDQ33T44vxFby3jxIpkA_L8aLKBdwM-PL8fu7AYLEh8ryMZnWjbbuEm7JmmqmqwLy3v9ImHihSjSRFEaLHej8yEVdvlWBtn_zxkRGoj9LoKonyQja0jPzRkfBRz2A5HD2DypFJdn8kszThRqSnaQcCZlmWGIYipWHJ9K2Ef14Q",
+    "e": "AQAB",
+    "kid": "e2e",
+    "alg": "RS256",
+    "use": "sig"
+  },
+  "private": {
+    "kty": "RSA",
+    "n": "x3xpm1bqwy6SWx465gLfIHvgJu6OpbP69FkQ51UVpHFlEGR2jbTbPmOOX0kgtNELbbhgxIo-5VYKJIHe2jpwRrQ4QymkbssZhSMAeypizW2omDnnB8G07qQUP842Os6bVqMxQrfZ9M2FQnjMRy3QucJn-9s837yxFPWWeJDwLunIYDQ33T44vxFby3jxIpkA_L8aLKBdwM-PL8fu7AYLEh8ryMZnWjbbuEm7JmmqmqwLy3v9ImHihSjSRFEaLHej8yEVdvlWBtn_zxkRGoj9LoKonyQja0jPzRkfBRz2A5HD2DypFJdn8kszThRqSnaQcCZlmWGIYipWHJ9K2Ef14Q",
+    "e": "AQAB",
+    "d": "C29fi2LIWs9m3tfFBw3XlgBb2Ud4AFooksyvOh-HudExOqcTn6xkG_evf9lMiWjpR40X6PRGxjUwKCcUq_xJFth6WClBLoOwbxASVT0ZBE8aqL0699gcA8j-iyjKNYVF5Mm-h2VMFmsYjjan-RWQfzF8bfTDkMy7dujcCwW96uZsZs5dPMg1kqQHI_UlhUa2LSOAtSyFEfk5m9Nt5VBwGbnbbYpFQawSy1H29n3MHrZRAY5Tzz1zpmts0mEoha0A0VkfVh3RFTPDXCraMlDYs0E9VhzvVn0o-0yJXzc9_8dqL-qAeXZRzaSAHdxP5s-UWPQlSk3c0dXVsdzEeY8WkQ",
+    "p": "5s2aUz4bJm-s4-Fk5zIVEYsfRgiGLfvtWjxi3_gNWBCS6-TOmOuuneauiGkslIJ_ca4fAe6KiVcj4Z05phE-uCG45-wzBdo5thbGMdIEfAmCmf-9tU-uUK5XFW7xJNCC3lRrBN8xiSxF6flQIkzIlTFTbn4Vyv1TIHilFBh9Jkk",
+    "q": "3UOR7yyKGR4ib0uORgw78cVccdkplmlUPX_WQ7siOMdSWcrPMHpVK3pusqphCq3-P8xrYsbccxmsVh2LVtDTC9sWZHvkTMzGaQlzpEaxGoegMHdY1rbNNvm4bz2CDkoC9OSWaitcWJVhE2eUTpevtVPQGocj726kk5Slxwn2ctk",
+    "dp": "r7ETKQq94CRil5WcGeIl55Tf2Y_jlF2R8H7HRXatsbvsG2WxXvcJlWlksrJdHS-5k-_X6sCK9MFArx3gJGo8NC53cxR6Qpo8FECB3qrgfws-P7xNzRc6um_8GnS5XCzdciEQ1kSQkLsC_XirZ3DLv8YsnI-eR0dPYAh2oTWDDwE",
+    "dq": "H0e7LNXeHBjvg05qKar3GoHtRMcPowz29M7Kyr584wwCr2EFk3Pn8IKZfbaqi2j3patPjyJP7hG2FGKO3VIeU_HAI6qEJvtYHWdRquq3hOmhkth8fbZQIrKBCXDnnv-FlXtvbEj_ACL2G1ksVUQKehcEN4vdX68Doz2DhjT5W1k",
+    "qi": "dcM1iyvgq2Zznl-ISYVPu9_V_iVjpNE4-SqlmJybNdcdg3z7esTdxKfyT6WBZ9rxp5OVFOgtszcC2ALVoo4gqjlzekciGQZ-lQuxfExHGHBbPAnzjPc2XNKEqm096QvE5M41UCtidWLBDo2GsIxc0U_V01OIKVQLflyS3IKfbtk",
+    "kid": "e2e",
+    "alg": "RS256"
+  }
+}

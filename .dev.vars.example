@@ -5,8 +5,11 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 IP_HASH_SALT=local-dev-salt-change-me
 RESEND_API_KEY=
 ALERT_EMAILS=you@example.com
+# Cloudflare Access (admin). Team domain like yourteam.cloudflareaccess.com; AUD tag
+# from the Access app. CF_ACCESS_JWKS (inline JSON) is for tests only; leave it empty.
 CF_ACCESS_TEAM_DOMAIN=
 CF_ACCESS_AUD=
+CF_ACCESS_JWKS=
 STRIPE_SECRET_KEY=sk_test_
 STRIPE_WEBHOOK_SECRET=whsec_
 STRIPE_MEMBER_COUPON_ID=

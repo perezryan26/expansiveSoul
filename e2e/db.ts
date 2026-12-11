@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
+import { createHmac, createPrivateKey, createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 /** Query the local D1 that `wrangler dev` is serving (test helper). */
@@ -88,3 +88,25 @@ export async function expectAccessible(page: Page) {
   const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 }
+
+/** A Cloudflare Access JWT signed with the e2e test key (see playwright.config.ts). */
+const accessKey = JSON.parse(readFileSync('e2e/access-key.json', 'utf8')) as {
+  private: import('node:crypto').JsonWebKey;
+};
+export function accessJwt(claims: Record<string, unknown> = {}) {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: 'RS256', kid: 'e2e', typ: 'JWT' })}.${b64({
+    aud: ['e2e-aud'],
+    iss: 'https://e2e.cloudflareaccess.com',
+    email: 'admin@example.com',
+    iat: now,
+    exp: now + 600,
+    ...claims,
+  })}`;
+  const sig = createSign('RSA-SHA256')
+    .update(body)
+    .sign(createPrivateKey({ key: accessKey.private, format: 'jwk' }));
+  return `${body}.${sig.toString('base64url')}`;
+}
+export const adminHeaders = () => ({ 'cf-access-jwt-assertion': accessJwt() });

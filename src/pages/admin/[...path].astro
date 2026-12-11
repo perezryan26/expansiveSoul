@@ -1,0 +1,72 @@
+---
+// Admin (SPEC §9): one React island; sections route client-side under /admin/*.
+// Middleware has verified Access before this renders. Never cached.
+import { env } from 'cloudflare:workers';
+import { and, eq, gt, notExists, sql } from 'drizzle-orm';
+import AdminApp from '../../components/admin/AdminApp';
+import { SECTIONS, type Section } from '../../components/admin/sections';
+import ThemeToggle from '../../components/ThemeToggle.astro';
+import { getDb } from '../../db';
+import {
+  emailLog,
+  orders,
+  processedWebhooks,
+  sessionRequests,
+  webhookFailures,
+} from '../../db/schema';
+import Base from '../../layouts/Base.astro';
+
+const path = (Astro.params.path ?? '').replace(/\/$/, '');
+if (path === '') return Astro.redirect('/admin/requests');
+if (!SECTIONS.some((s) => s.id === path)) {
+  const page = await env.ASSETS.fetch(new URL('/404.html', Astro.url));
+  return new Response(page.body, {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+// Sidebar badges (SPEC §14): what needs a human. Failures count for the last 7 days.
+const db = getDb(env.DB);
+const week = new Date(Date.now() - 7 * 86_400_000);
+const count = sql<number>`count(*)`;
+const [[newRequests], [attention], [emailFailures], [webhookFails]] = await Promise.all([
+  db.select({ n: count }).from(sessionRequests).where(eq(sessionRequests.status, 'new')),
+  db.select({ n: count }).from(orders).where(eq(orders.status, 'attention')),
+  db
+    .select({ n: count })
+    .from(emailLog)
+    .where(and(eq(emailLog.status, 'failed'), gt(emailLog.createdAt, week))),
+  db
+    .select({ n: sql<number>`count(DISTINCT ${webhookFailures.stripeEventId})` })
+    .from(webhookFailures)
+    .where(
+      and(
+        gt(webhookFailures.createdAt, week),
+        notExists(
+          db
+            .select()
+            .from(processedWebhooks)
+            .where(eq(processedWebhooks.stripeEventId, webhookFailures.stripeEventId)),
+        ),
+      ),
+    ),
+]);
+const badges = {
+  requests: newRequests?.n ?? 0,
+  orders: attention?.n ?? 0,
+  emailFailures: emailFailures?.n ?? 0,
+  webhookFailures: webhookFails?.n ?? 0,
+};
+---
+
+<Base title="Admin" description="Admin" breath="static" noindex bare>
+  <AdminApp
+    client:load
+    section={path as Section}
+    badges={badges}
+    email={Astro.locals.adminEmail ?? ''}
+  >
+    <ThemeToggle slot="theme" />
+  </AdminApp>
+</Base>

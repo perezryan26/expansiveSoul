@@ -14,6 +14,7 @@ import { getDb } from '../../db';
 import { lessonProgress } from '../../db/schema';
 import Base from '../../layouts/Base.astro';
 import { formatMoney } from '../../lib/money';
+import { BRAND_NAME, SITE_URL } from '../../lib/site';
 import { getSession } from '../../server/auth';
 import { courseSession, grantCourse } from '../../server/course';
 import { courseWelcome } from '../../server/courseWelcome';
@@ -69,6 +70,24 @@ const STATE_LABEL = { done: 'Complete', started: 'In progress', new: 'Not starte
 
 const price = formatMoney(Number(env.COURSE_PRICE_CENTS));
 const checkoutError = Astro.url.searchParams.get('checkout') === 'error';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Course',
+  name: `${BRAND_NAME} breathwork course`,
+  description: LESSONS.map((l) => l.outcome).join(' '),
+  provider: { '@type': 'Organization', name: BRAND_NAME, url: SITE_URL },
+  offers: {
+    '@type': 'Offer',
+    category: 'Paid',
+    price: (Number(env.COURSE_PRICE_CENTS) / 100).toFixed(2),
+    priceCurrency: 'USD',
+  },
+  hasCourseInstance: {
+    '@type': 'CourseInstance',
+    courseMode: 'Online',
+    courseWorkload: `PT${LESSONS.reduce((m, l) => m + l.durationMin, 0)}M`,
+  },
+};
 ---
 
 <Base
@@ -77,6 +96,7 @@ const checkoutError = Astro.url.searchParams.get('checkout') === 'error';
   breath="calm"
   ogImage="/og/course.png"
 >
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} slot="head" />
   {paid ? (
     <section class="section course-home" aria-labelledby="course-title">
       <div

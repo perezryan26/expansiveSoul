@@ -17,6 +17,8 @@ interface Props {
   /** Path under /public of a 1200×630 share image. */
   ogImage?: string;
   ogType?: 'website' | 'article' | 'product';
+  /** Admin: no site nav, footer or page_view beacon. */
+  bare?: boolean;
 }
 const {
   title,
@@ -25,6 +27,7 @@ const {
   noindex = false,
   ogImage = '/og/landing.png',
   ogType = 'website',
+  bare = false,
 } = Astro.props;
 const fullTitle = title ? `${title} · ${BRAND_NAME}` : BRAND_NAME;
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
@@ -86,15 +89,15 @@ const organization = {
       Skip to content
     </a>
     <BreathBackground />
-    <Nav />
+    {!bare && <Nav />}
     <main id="main">
       <slot />
     </main>
-    <Footer />
+    {!bare && <Footer />}
 
     <script>
       import { track } from '../lib/analytics';
-      track('page_view');
+      if (!document.querySelector('[data-admin]')) track('page_view');
 
       // Scroll reveal: fade + 12px rise, once (SPEC §5.4).
       const io = new IntersectionObserver(

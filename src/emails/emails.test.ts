@@ -3,6 +3,7 @@ import { render } from '@react-email/render';
 import { describe, expect, it } from 'vitest';
 import AdminAlert from './AdminAlert';
 import CourseWelcome from './CourseWelcome';
+import Shipped from './Shipped';
 import NewsletterWelcome, { subject as newsletterSubject } from './NewsletterWelcome';
 import SessionRequestReceived from './SessionRequestReceived';
 
@@ -35,6 +36,14 @@ describe('email templates', () => {
     const text = await render(CourseWelcome(p), { plainText: true });
     expect(text).toContain(p.lessonUrl);
     expect(text).toContain(p.healthUrl);
+  });
+
+  it('shipped lists items, carrier and the tracking link', async () => {
+    const p = Shipped.PreviewProps;
+    const text = await render(Shipped(p), { plainText: true });
+    for (const i of p.items) expect(text).toContain(i);
+    expect(text).toContain(p.tracking);
+    expect(text).toContain(p.trackingUrl);
   });
 
   it('admin alert lists every row and the CTA', async () => {

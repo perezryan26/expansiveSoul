@@ -1,4 +1,5 @@
 /** @jsxImportSource preact */
+import { srcSet } from '../../lib/images';
 import { X } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { track } from '../../lib/analytics';
@@ -96,6 +97,8 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
               <span class="product-media">
                 <img
                   src={p.images[0]}
+                  srcset={p.images[0] && srcSet(p.images[0])}
+                  sizes="(min-width: 960px) 33vw, (min-width: 600px) 50vw, 100vw"
                   alt=""
                   width={800}
                   height={800}

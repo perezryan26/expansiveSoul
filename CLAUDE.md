@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `SPEC.md` is the source of truth for this project. Build what it says. Where this file and the spec disagree, the spec wins; fix this file. Section references below (§N) point into `SPEC.md`.
 
-Status: Phases 1 (foundation), 2 (landing), 3 (auth & accounts), 4 (store) and 5 (course) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
+Status: Phases 1 (foundation), 2 (landing), 3 (auth & accounts), 4 (store), 5 (course) and 6 (admin) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
 
 ## Commands
 
@@ -49,6 +49,9 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 - `Astro.rewrite('/404')` fails on Workers for the prerendered 404. To 404 from an SSR page, serve `env.ASSETS.fetch('/404.html')` with status 404 (see `shop/[slug].astro`).
 - Seed rows referenced by FKs (products) use `INSERT … ON CONFLICT DO UPDATE`, not `INSERT OR REPLACE` (a replace deletes the row and trips the FK).
 - e2e: `settled(page)` waits for `client:load`/`client:idle` islands to hydrate and finite animations to end. Use it before hover tests and axe. Webhook e2e signs payloads with `STRIPE_WEBHOOK_SECRET` from `.dev.vars`; real Stripe checkout isn't exercised locally (no test key), so session params are unit-tested.
+- Inside `sql\`\``drizzle renders columns without their table name, so correlated subqueries must name tables explicitly (see`api/admin/users.ts`).
+- A component stylesheet can load before `global.css`, and the first `@layer` statement fixes the layer order. Start new CSS files with `@layer tokens, base, components, utilities;` (see `src/components/admin/*.css`), or `base` ends up beating `components`.
+- A horizontally scrolling wrapper must be `position: relative`, or absolutely positioned children (`.visually-hidden`) escape it and widen the page on mobile. If it has nothing focusable inside, give it `tabIndex={0}` and a labelled `role="region"` (axe `scrollable-region-focusable`).
 - e2e fakes Bunny with `--var BUNNY_*` and routes `iframe.mediadelivery.net` to a stub. `client:visible` blocks must be scrolled into view and hydrated before interacting (see `block()` in `e2e/course.spec.ts`).
 - The page cache is skipped under `astro dev`. Test caching with `pnpm preview` or e2e.
 - In `.astro` files, `getStaticPaths` is hoisted: data it needs must be defined inside it.
@@ -97,6 +100,14 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - Webhook (`src/server/orders.ts`): each event's writes and its `processed_webhooks` row commit in one `db.batch` (a transaction). Oversell flags `attention` before decrementing; stock never goes below 0. Orders keep `stripe_payment_intent_id` (refund lookup) and `receipt_url` (best-effort).
   - Product images: `mediaUrl(key)` in `site.ts` (R2 key → `media.DOMAIN`; `/…` keys are local placeholders in `public/products/`).
 - Hero "one breath": `startGuided()` in the breath engine makes every breathing surface follow one guided cycle, crossfading with ambient breathing at both ends (`blendGuided`). Course pacers pass `rounds`; `stopGuided()` holds the breath where it is and blends back.
+- Admin (§9):
+  - Middleware verifies the Access JWT (`src/server/access.ts`) for `/admin*` and `/api/admin/*` and sets `locals.adminEmail`; anything else gets 401. Under `astro dev` only, admin is open (`dev@localhost`). e2e signs real JWTs with the test-only key in `e2e/access-key.json` (`adminHeaders()` in `e2e/db.ts`); the Worker trusts its public half via `CF_ACCESS_JWKS`, which stays empty in real environments.
+  - One React island, `src/components/admin/AdminApp.tsx`, routes sections client-side (`/admin/<section>`) and lazy-loads each. Sections get `{ query, tools }` (`sections.ts`): toolbar search text and a portal slot for their controls. Shared helpers: `api.ts` (`api`, `useList`, `optimistic`, `downloadCsv`), `ui.tsx` (`Chips`, `Pill`, `Empty`, `Loading`, `useConfirm`). Each section has a sibling CSS file.
+  - Admin inputs are zod schemas in `src/lib/adminSchemas.ts`, shared by forms and routes (`readBody()` in `src/server/admin.ts` returns per-field errors).
+  - Event/product edits purge `/` or `/shop` + `/shop/<slug>` from the page cache (`purgePages`). Products referenced by orders can't be deleted (409); archive them.
+  - Images: the browser resizes to 480/960/1600 WebP and posts to `/api/admin/upload`; R2 keys are `images/<hash>-<w>.webp` and the 960 key is stored. `srcSet()` in `src/lib/images.ts` derives the rest. Locally `/media/*` serves the R2 bucket.
+  - Analytics is aggregated in SQL (`src/server/report.ts`); the client only draws (uPlot, lazy-loaded). Days are UTC.
+  - Sidebar badges are computed in `src/pages/admin/[...path].astro`: new requests, orders in `attention`, failed emails and unresolved webhook failures (`webhook_failures`) in the last 7 days.
 - Course (§8):
   - Content is typed config in `src/content/course/lessons.ts`. Block ids are stable keys for progress and responses: never rename one that has shipped.
   - Gating lives in `src/server/course.ts`: `visibleBlocks(lesson, paid)` is the only way pages get blocks. Lessons without preview blocks redirect non-paid users to their locked card on `/course`. Paid-only APIs use `paidUser(request)` (401/403).

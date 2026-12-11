@@ -349,3 +349,16 @@ export const lessonResponses = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.lessonId, t.blockId] })],
 );
+
+// ---- Ops (SPEC §14): webhook events that failed, for the admin sidebar badge.
+// A later successful retry shows up in processed_webhooks, which clears the badge.
+export const webhookFailures = sqliteTable(
+  'webhook_failures',
+  {
+    id: id(),
+    stripeEventId: text('stripe_event_id').notNull(),
+    type: text('type').notNull(),
+    createdAt: now('created_at'),
+  },
+  (t) => [index('webhook_failures_created_idx').on(t.createdAt)],
+);

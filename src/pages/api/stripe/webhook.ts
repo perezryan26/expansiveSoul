@@ -3,6 +3,7 @@ import { env, waitUntil } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import type Stripe from 'stripe';
 import { getDb } from '../../../db';
+import { webhookFailures } from '../../../db/schema';
 import { courseWelcome } from '../../../server/courseWelcome';
 import { orderAlert } from '../../../server/orderAlert';
 import { handleStripeEvent } from '../../../server/orders';
@@ -48,6 +49,10 @@ export const POST: APIRoute = async ({ request }) => {
       type: event.type,
       ...errorFields(e),
     });
+    await db
+      .insert(webhookFailures)
+      .values({ stripeEventId: event.id, type: event.type })
+      .catch(() => undefined);
     return new Response('Webhook handler failed', { status: 500 });
   }
 };
