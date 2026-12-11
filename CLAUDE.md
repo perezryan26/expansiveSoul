@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `SPEC.md` is the source of truth for this project. Build what it says. Where this file and the spec disagree, the spec wins; fix this file. Section references below (§N) point into `SPEC.md`.
 
-Status: Phases 1 (foundation), 2 (landing), 3 (auth & accounts), 4 (store), 5 (course) and 6 (admin) are done. Build the remaining phases in the order of §16. Each phase ends with its tests passing and a short summary of what changed.
+Status: all seven phases of §16 are done. `README.md` covers setup per environment (Stripe, Google, Bunny, Access, R2, secrets, deploys, backups).
 
 ## Commands
 
@@ -64,6 +64,7 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - **Public-site islands are Preact** (no compat), so they fit the §13 JS budgets. These live in `src/components/forms/`, `shop/` and `course/` (the `PREACT` glob in `astro.config.mjs`). Each file starts with `/** @jsxImportSource preact */` and uses `preact/hooks` and DOM attribute names (`class`, `for`, `autocomplete`).
   - **Admin and shared UI are React** (`src/components/ui/`, the TS default `jsxImportSource`). React costs about 65 KB gzipped, so never hydrate a React island on a public page. To add a public island, put it under a Preact-included path.
   - The landing page sends almost no JS (§6). JS budgets per page are in §13 and are enforced in CI.
+- The Worker entry is `src/worker.ts`: Astro's `handle` for `fetch`, plus a weekly `scheduled` cron that exports D1 as gzipped SQL (one statement per line) to the private `BACKUPS` bucket (`src/server/backup.ts`). Locally `/__scheduled` doesn't reach the Worker (assets answer it), so the export is unit-tested instead.
 - Data lives in D1 through Drizzle, with migrations committed to the repo. Schema is in §10. Better Auth owns the `user`, `session`, `account` and `verification` tables.
 - Course content is typed config/MDX in `src/content/course/`. The `lessons` table only mirrors lesson metadata so progress and analytics can join on it. There is no admin editor in v1.
 - One shared **breath engine** (`src/lib/breath.ts`) drives the WebGL background (`src/lib/background.ts`), the hero "one breath" interaction, course breath-pacer blocks and the CTA glow. Don't build a second timing loop (§5.1).
@@ -105,8 +106,10 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - One React island, `src/components/admin/AdminApp.tsx`, routes sections client-side (`/admin/<section>`) and lazy-loads each. Sections get `{ query, tools }` (`sections.ts`): toolbar search text and a portal slot for their controls. Shared helpers: `api.ts` (`api`, `useList`, `optimistic`, `downloadCsv`), `ui.tsx` (`Chips`, `Pill`, `Empty`, `Loading`, `useConfirm`). Each section has a sibling CSS file.
   - Admin inputs are zod schemas in `src/lib/adminSchemas.ts`, shared by forms and routes (`readBody()` in `src/server/admin.ts` returns per-field errors).
   - Event/product edits purge `/` or `/shop` + `/shop/<slug>` from the page cache (`purgePages`). Products referenced by orders can't be deleted (409); archive them.
-  - Images: the browser resizes to 480/960/1600 WebP and posts to `/api/admin/upload`; R2 keys are `images/<hash>-<w>.webp` and the 960 key is stored. `srcSet()` in `src/lib/images.ts` derives the rest. Locally `/media/*` serves the R2 bucket.
+  - Images: the browser resizes to 480/960/1600 WebP plus a 1200×630 JPEG share card and posts to `/api/admin/upload`; R2 keys are `images/<hash>-<w>.webp` / `-og.jpg` and the 960 key is stored. `srcSet()` and `shareImage()` in `src/lib/images.ts` derive the rest (the share card is the product page's `og:image`). Locally `/media/*` serves the R2 bucket.
+  - `Sheet` routes Esc, ✕ and backdrop clicks through `onClose` and only closes when `open` turns false, so an owner can confirm first (the event/product editors ask before discarding changes).
   - Analytics is aggregated in SQL (`src/server/report.ts`); the client only draws (uPlot, lazy-loaded). Days are UTC.
+  - The admin JS budget (§13, ≤150 KB gz initial) is asserted by an e2e test, not Lighthouse (admin needs an Access JWT).
   - Sidebar badges are computed in `src/pages/admin/[...path].astro`: new requests, orders in `attention`, failed emails and unresolved webhook failures (`webhook_failures`) in the last 7 days.
 - Course (§8):
   - Content is typed config in `src/content/course/lessons.ts`. Block ids are stable keys for progress and responses: never rename one that has shipped.

@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import {
   accessJwt,
@@ -131,7 +132,12 @@ test.describe('events and products purge the page cache', () => {
     });
     const res = await request.post('/api/admin/upload', {
       headers: adminHeaders(),
-      multipart: { w480: file(480), w960: file(960), w1600: file(1600) },
+      multipart: {
+        w480: file(480),
+        w960: file(960),
+        w1600: file(1600),
+        og: { name: 'og.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(`jpeg-${stamp()}`) },
+      },
     });
     expect(res.status()).toBe(200);
     const { key } = (await res.json()) as { key: string };
@@ -139,6 +145,8 @@ test.describe('events and products purge the page cache', () => {
     const img = await request.get(`/media/${key.replace('-960', '-480')}`);
     expect(img.status()).toBe(200);
     expect(img.headers()['cache-control']).toContain('immutable');
+    const card = await request.get(`/media/${key.replace('-960.webp', '-og.jpg')}`);
+    expect(card.headers()['content-type']).toBe('image/jpeg');
     const notWebp = await request.post('/api/admin/upload', {
       headers: adminHeaders(),
       multipart: { w480: { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('x') } },
@@ -254,22 +262,20 @@ test.describe('orders, users, subscribers, analytics', () => {
 });
 
 test.describe('admin UI', () => {
-  let one = '';
-  let two = '';
   test.beforeEach(async ({ page }) => {
     await page.setExtraHTTPHeaders(adminHeaders());
-    const s = stamp();
-    [one, two] = [`Focus One ${s}`, `Focus Two ${s}`];
-    // In the future, so they sort first and stay adjacent whatever else runs in parallel.
-    const t = Date.now() + 86_400_000;
-    query(
-      `INSERT INTO session_requests (id, name, email, phone, message, status, starred, created_at) VALUES ('rq-a-${s}', '${one}', 'one@example.com', '555-0101', 'First message.', 'new', 0, ${t}), ('rq-b-${s}', '${two}', 'two@example.com', '555-0102', 'Second message.', 'new', 0, ${t - 1})`,
-    );
   });
 
   test('Focus Mode: open, J/K and arrows move, typing is safe, Esc restores focus', async ({
     page,
   }) => {
+    const s = stamp();
+    const [one, two] = [`Focus One ${s}`, `Focus Two ${s}`];
+    // In the future, so they sort first and stay adjacent whatever else runs in parallel.
+    const t = Date.now() + 86_400_000;
+    query(
+      `INSERT INTO session_requests (id, name, email, phone, message, status, starred, created_at) VALUES ('rq-a-${s}', '${one}', 'one@example.com', '555-0101', 'First message.', 'new', 0, ${t}), ('rq-b-${s}', '${two}', 'two@example.com', '555-0102', 'Second message.', 'new', 0, ${t - 1})`,
+    );
     await page.goto('/admin/requests');
     await settled(page); // typing before hydration is lost
     await page.getByRole('searchbox').fill(one.slice(-12)); // just this test's two requests
@@ -318,4 +324,20 @@ test.describe('admin UI', () => {
         await expectAccessible(page);
       }
     });
+});
+
+test('admin initial JS stays within budget (SPEC §13: ≤150 KB gz)', async ({ page }) => {
+  await page.setExtraHTTPHeaders(adminHeaders());
+  await page.goto('/admin/requests');
+  await settled(page);
+  const urls = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map((e) => e.name)
+      .filter((u) => new URL(u).origin === location.origin && u.endsWith('.js')),
+  );
+  let bytes = 0;
+  for (const url of urls) bytes += gzipSync(await (await page.request.get(url)).body()).length;
+  expect(urls.length).toBeGreaterThan(0);
+  expect(bytes).toBeLessThanOrEqual(150 * 1024);
 });

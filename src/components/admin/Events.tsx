@@ -106,6 +106,17 @@ export default function Events({ query, tools }: SectionProps) {
   const [editing, setEditing] = useState<{ ev?: Ev; n: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [confirmEl, ask] = useConfirm();
+  // The open editor reports whether its form changed; closing then asks before discarding.
+  const dirty = useRef(false);
+  const close = () =>
+    dirty.current
+      ? ask({
+          title: 'Discard changes?',
+          body: `Your changes to this event haven’t been saved.`,
+          action: 'Discard',
+          run: () => setOpen(false),
+        })
+      : setOpen(false);
 
   const edit = (ev?: Ev) => {
     setEditing({ ev, n: Date.now() });
@@ -282,7 +293,7 @@ export default function Events({ query, tools }: SectionProps) {
 
       <Sheet
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={close}
         label={editing?.ev ? 'Edit event' : 'New event'}
         className="editor-sheet"
       >
@@ -290,7 +301,8 @@ export default function Events({ query, tools }: SectionProps) {
           <EventEditor
             key={editing.n}
             ev={editing.ev}
-            onCancel={() => setOpen(false)}
+            dirty={dirty}
+            onCancel={close}
             onSaved={(ev) => {
               upsert(ev);
               setOpen(false);
@@ -326,14 +338,18 @@ function Field(p: {
 
 function EventEditor({
   ev,
+  dirty,
   onSaved,
   onCancel,
 }: {
   ev?: Ev;
+  dirty: { current: boolean };
   onSaved: (ev: Ev) => void;
   onCancel: () => void;
 }) {
   const [f, setF] = useState<Form>(() => (ev ? toForm(ev) : BLANK));
+  const [initial] = useState(f);
+  dirty.current = f !== initial; // ponytail: any edit counts, even one typed back to the original
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);

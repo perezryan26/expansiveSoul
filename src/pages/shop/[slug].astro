@@ -6,6 +6,7 @@ import Gallery from '../../components/shop/Gallery';
 import ProductBuy from '../../components/shop/ProductBuy';
 import { getDb } from '../../db';
 import Base from '../../layouts/Base.astro';
+import { shareImage } from '../../lib/images';
 import { BRAND_NAME, SITE_URL } from '../../lib/site';
 import { activeProduct, toShopProduct } from '../../server/products';
 
@@ -47,7 +48,7 @@ const jsonLd = {
   title={product.name}
   description={product.shortDesc}
   breath="calm"
-  ogImage="/og/shop.png"
+  ogImage={(product.images[0] && shareImage(product.images[0])) ?? '/og/shop.png'}
   ogType="product"
 >
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} slot="head" />

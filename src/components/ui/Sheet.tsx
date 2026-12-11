@@ -11,7 +11,8 @@ interface Props {
 
 /**
  * Bottom sheet on mobile, centered on desktop (SPEC §5.5). Native <dialog>:
- * the browser traps focus, closes on Esc and restores focus on close.
+ * the browser traps focus and restores it on close. Esc, ✕ and a backdrop click all
+ * call `onClose`; the sheet closes when `open` turns false.
  */
 export default function Sheet({ open, onClose, label, children, className = '' }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -28,7 +29,14 @@ export default function Sheet({ open, onClose, label, children, className = '' }
       ref={ref}
       className={`sheet ${className}`}
       aria-label={label}
-      onClose={onClose}
+      // Esc asks the owner instead of closing outright, so it can confirm first.
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // A close the owner didn't make (the browser forcing it) still syncs state.
+      // ponytail: a forced close skips the owner's confirm; reopen it if that matters.
+      onClose={() => open && onClose()}
       // Click on the backdrop (the dialog element itself) closes.
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >

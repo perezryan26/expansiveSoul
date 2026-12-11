@@ -105,6 +105,17 @@ export default function Products({ query, tools }: SectionProps) {
   const [editing, setEditing] = useState<{ p?: Product; n: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [confirmEl, ask] = useConfirm();
+  // The open editor reports whether its form changed; closing then asks before discarding.
+  const dirty = useRef(false);
+  const close = () =>
+    dirty.current
+      ? ask({
+          title: 'Discard changes?',
+          body: `Your changes to this product haven’t been saved.`,
+          action: 'Discard',
+          run: () => setOpen(false),
+        })
+      : setOpen(false);
 
   const edit = (p?: Product) => {
     setEditing({ p, n: Date.now() });
@@ -300,7 +311,7 @@ export default function Products({ query, tools }: SectionProps) {
 
       <Sheet
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={close}
         label={editing?.p ? 'Edit product' : 'New product'}
         className="editor-sheet"
       >
@@ -309,7 +320,8 @@ export default function Products({ query, tools }: SectionProps) {
             key={editing.n}
             p={editing.p}
             nextSort={Math.max(0, ...all.map((x) => x.sortOrder)) + 1}
-            onCancel={() => setOpen(false)}
+            dirty={dirty}
+            onCancel={close}
             onDelete={remove}
             onSaved={(p) => {
               upsert(p);
@@ -346,6 +358,7 @@ function Field(p: {
 
 function ProductEditor(props: {
   p?: Product;
+  dirty: { current: boolean };
   nextSort: number;
   onSaved: (p: Product) => void;
   onCancel: () => void;
@@ -355,6 +368,8 @@ function ProductEditor(props: {
   const [f, setF] = useState<Form>(() =>
     p ? toForm(p) : { ...BLANK, sortOrder: String(props.nextSort) },
   );
+  const [initial] = useState(f);
+  props.dirty.current = f !== initial; // ponytail: any edit counts, even one typed back to the original
   const [slugEdited, setSlugEdited] = useState(!!p);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [attempt, setAttempt] = useState(0);

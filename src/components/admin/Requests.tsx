@@ -187,8 +187,8 @@ export default function Requests({ query, tools }: SectionProps) {
     };
     if (fade || !canMorph()) {
       const a = overlay.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 300,
-        easing: 'ease-out',
+        duration: 400, // --dur-1
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)', // --ease
       });
       void (a?.finished ?? Promise.resolve()).then(done);
       return;

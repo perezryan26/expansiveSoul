@@ -2,7 +2,8 @@
 # Top level = local dev. Staging and production override everything per env.
 # Build for an env with CLOUDFLARE_ENV=<env> (see package.json deploy scripts).
 name = "expansive-soul"
-main = "@astrojs/cloudflare/entrypoints/server"
+# Astro's handler plus the weekly backup cron.
+main = "./src/worker.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 
@@ -32,6 +33,15 @@ migrations_dir = "drizzle"
 binding = "PRODUCT_IMAGES"
 bucket_name = "expansive-soul-media-local"
 
+# Private: D1 exports (never public; holds emails). Set a lifecycle rule to expire old copies.
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "expansive-soul-backups-local"
+
+# Weekly D1 → R2 export, Mondays 03:00 UTC (SPEC §14).
+[triggers]
+crons = ["0 3 * * 1"]
+
 # ---------------------------------------------------------------- staging
 [env.staging]
 name = "expansive-soul-staging"
@@ -54,6 +64,13 @@ migrations_dir = "drizzle"
 binding = "PRODUCT_IMAGES"
 bucket_name = "expansive-soul-media-staging"
 
+[[env.staging.r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "expansive-soul-backups-staging"
+
+[env.staging.triggers]
+crons = ["0 3 * * 1"]
+
 # ------------------------------------------------------------- production
 [env.production]
 name = "expansive-soul"
@@ -75,3 +92,10 @@ migrations_dir = "drizzle"
 [[env.production.r2_buckets]]
 binding = "PRODUCT_IMAGES"
 bucket_name = "expansive-soul-media-production"
+
+[[env.production.r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "expansive-soul-backups-production"
+
+[env.production.triggers]
+crons = ["0 3 * * 1"]

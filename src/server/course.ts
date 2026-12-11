@@ -51,7 +51,13 @@ export async function bunnyEmbedUrl(
   );
   const token = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
   const u = new URL(`https://iframe.mediadelivery.net/embed/${o.libraryId}/${o.videoId}`);
-  u.search = new URLSearchParams({ token, expires: String(expires), preload: 'false' }).toString();
+  // Captions on by default (SPEC §5.7); each video needs an English caption track in Bunny.
+  u.search = new URLSearchParams({
+    token,
+    expires: String(expires),
+    preload: 'false',
+    captions: 'en',
+  }).toString();
   return u.href;
 }
 
