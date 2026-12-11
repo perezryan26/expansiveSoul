@@ -71,14 +71,27 @@ function isLowEnd() {
   return (n.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2;
 }
 
+/**
+ * No GPU: Chrome still offers WebGL through a CPU rasterizer (SwiftShader, llvmpipe), and a
+ * full-screen shader there blocks the main thread for seconds. Keep the static CSS gradient.
+ */
+function softwareGl(gl: WebGLRenderingContext) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  if (!/swiftshader|llvmpipe|softpipe|software/i.test(renderer)) return false;
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return true;
+}
+
 export function startBackground(canvas: HTMLCanvasElement) {
   if (isLowEnd()) return; // static CSS gradient stays
   const gl = canvas.getContext('webgl', {
     antialias: false,
     alpha: false,
     powerPreference: 'low-power',
+    failIfMajorPerformanceCaveat: true,
   });
-  if (!gl) return;
+  if (!gl || softwareGl(gl)) return;
 
   const prog = gl.createProgram();
   for (const [type, src] of [

@@ -45,14 +45,30 @@ test.describe('theme', () => {
 });
 
 test.describe('breathing background', () => {
-  test('breathes by default', async ({ page }) => {
+  // Without a GPU (CI runners: SwiftShader) the background keeps its CSS gradient on purpose.
+  // Locally on macOS playwright.config.ts gives Chrome the real GPU, so the live path is covered.
+  const gpu = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      const renderer = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+      return !!gl && !/swiftshader|llvmpipe|softpipe|software/i.test(renderer);
+    });
+
+  test('breathes by default (CSS gradient without a GPU)', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#breath-canvas')).toHaveAttribute('data-ready', 'live');
+    if (await gpu(page))
+      await expect(page.locator('#breath-canvas')).toHaveAttribute('data-ready', 'live');
+    else {
+      await page.waitForTimeout(800);
+      await expect(page.locator('#breath-canvas')).not.toHaveAttribute('data-ready');
+    }
   });
 
   test('renders one static frame under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
+    test.skip(!(await gpu(page)), 'no GPU: WebGL is refused, nothing to render');
     await expect(page.locator('#breath-canvas')).toHaveAttribute('data-ready', 'static');
   });
 
