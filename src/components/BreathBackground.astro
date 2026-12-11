@@ -1,0 +1,65 @@
+---
+// Fixed full-viewport backdrop. A static CSS gradient paints first; the WebGL
+// canvas starts after first paint and fades in over it (SPEC §5.1).
+---
+
+<div class="backdrop" aria-hidden="true">
+  <canvas id="breath-canvas"></canvas>
+</div>
+
+<script>
+  import { startBackground } from '../lib/background';
+  const canvas = document.getElementById('breath-canvas') as HTMLCanvasElement;
+  // Two frames = after first paint; idle callback where available.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      'requestIdleCallback' in window
+        ? requestIdleCallback(() => startBackground(canvas), { timeout: 600 })
+        : setTimeout(() => startBackground(canvas), 0),
+    ),
+  );
+</script>
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    height: 100lvh;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        60% 55% at 22% 30%,
+        color-mix(in srgb, var(--blob-1) 60%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        55% 50% at 78% 24%,
+        color-mix(in srgb, var(--blob-2) 50%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        60% 60% at 62% 78%,
+        color-mix(in srgb, var(--blob-3) 45%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        50% 45% at 30% 82%,
+        color-mix(in srgb, var(--blob-4) 35%, transparent),
+        transparent 70%
+      ),
+      var(--bg-base);
+  }
+  :global(body[data-breath='calm']) .backdrop {
+    opacity: 0.85;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s var(--ease);
+  }
+  canvas[data-ready] {
+    opacity: 1;
+  }
+</style>

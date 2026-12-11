@@ -1,0 +1,74 @@
+---
+import { Moon, Sun } from '@lucide/astro';
+---
+
+<button
+  type="button"
+  class="btn btn-icon theme-toggle"
+  aria-label="Dark theme"
+  aria-pressed="false"
+>
+  <Sun class="i-sun" size={20} stroke-width={1.5} aria-hidden="true" />
+  <Moon class="i-moon" size={20} stroke-width={1.5} aria-hidden="true" />
+</button>
+
+<script>
+  import { THEME_UI_TRANSITION_MS } from '../config';
+  type Theme = 'light' | 'dark';
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const stored = (): Theme | null => {
+    try {
+      const t = localStorage.getItem('theme');
+      return t === 'light' || t === 'dark' ? t : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const sync = () => {
+    const dark = root.dataset.theme === 'dark';
+    for (const b of document.querySelectorAll('.theme-toggle'))
+      b.setAttribute('aria-pressed', String(dark));
+    const bg = getComputedStyle(root).getPropertyValue('--bg-base').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  };
+
+  const apply = (t: Theme) => {
+    if (!reduced.matches) {
+      root.classList.add('theme-transition');
+      setTimeout(() => root.classList.remove('theme-transition'), THEME_UI_TRANSITION_MS);
+    }
+    root.dataset.theme = t;
+    sync();
+  };
+
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest?.('.theme-toggle')) return;
+    const next: Theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      /* private mode: choice lasts this page only */
+    }
+    apply(next);
+  });
+
+  // Follow the OS until the user picks explicitly.
+  system.addEventListener('change', (e) => stored() || apply(e.matches ? 'dark' : 'light'));
+  sync();
+</script>
+
+<style>
+  .theme-toggle .i-moon {
+    display: none;
+  }
+  :global([data-theme='dark']) .theme-toggle .i-sun {
+    display: none;
+  }
+  :global([data-theme='dark']) .theme-toggle .i-moon {
+    display: block;
+  }
+</style>

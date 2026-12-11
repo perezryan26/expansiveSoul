@@ -1,0 +1,32 @@
+---
+// Phase 1 placeholder. Phase 2 builds the full landing (SPEC §6).
+import Base from '../layouts/Base.astro';
+---
+
+<Base description="TODO: copy">
+  <section class="section hero">
+    <div class="container measure stack" style="--stack: var(--s-6)">
+      <h1 class="display">
+        TODO: copy <span class="serif">breathe</span>
+      </h1>
+      <p class="lead">TODO: copy. One calm line about the practice.</p>
+      <p>
+        <a class="btn btn-primary btn-lg glow" href="/course">
+          TODO: CTA
+        </a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    min-height: calc(100svh - var(--nav-h));
+    display: grid;
+    align-items: center;
+    text-align: center;
+  }
+  .hero .measure {
+    margin-inline: auto;
+  }
+</style>

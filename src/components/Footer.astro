@@ -1,0 +1,63 @@
+---
+import { BRAND_NAME } from '../lib/site';
+const legal = [
+  { href: '/legal/privacy', label: 'Privacy' },
+  { href: '/legal/terms', label: 'Terms' },
+  { href: '/legal/shipping-returns', label: 'Shipping & returns' },
+  { href: '/legal/health', label: 'Health disclaimer' },
+];
+---
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p class="caption">
+      Breathwork is not a substitute for medical care. Please read our{' '}
+      <a class="link" href="/legal/health">
+        health disclaimer
+      </a>{' '}
+      before you practice.
+    </p>
+    <nav aria-label="Legal">
+      <ul>
+        {legal.map((l) => (
+          <li>
+            <a href={l.href}>{l.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <p class="caption">
+      © {new Date().getFullYear()} {BRAND_NAME}
+    </p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: var(--section-gap);
+    padding-block: var(--s-12) calc(var(--s-12) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+  }
+  .footer-inner {
+    display: grid;
+    gap: var(--s-4);
+  }
+  ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-6);
+    margin: 0;
+    padding: 0;
+  }
+  ul a {
+    display: inline-block;
+    padding-block: var(--s-3);
+    font-size: var(--text-caption);
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  ul a:hover {
+    color: var(--text);
+  }
+</style>

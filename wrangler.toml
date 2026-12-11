@@ -1,0 +1,70 @@
+#:schema node_modules/wrangler/config-schema.json
+# Top level = local dev. Staging and production override everything per env.
+# Build for an env with CLOUDFLARE_ENV=<env> (see package.json deploy scripts).
+name = "expansive-soul"
+main = "@astrojs/cloudflare/entrypoints/server"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+[vars]
+BRAND_NAME = "Expansive Soul"
+DOMAIN = "localhost:4321"
+MAILING_ADDRESS = "TODO: mailing address"
+REPLY_WINDOW_DAYS = "3"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "expansive-soul-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "drizzle"
+
+[[r2_buckets]]
+binding = "PRODUCT_IMAGES"
+bucket_name = "expansive-soul-media-local"
+
+# ---------------------------------------------------------------- staging
+[env.staging]
+name = "expansive-soul-staging"
+
+[env.staging.vars]
+BRAND_NAME = "Expansive Soul"
+DOMAIN = "staging.DOMAIN"
+MAILING_ADDRESS = "TODO: mailing address"
+REPLY_WINDOW_DAYS = "3"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "expansive-soul-staging"
+database_id = "TODO-staging-d1-id"
+migrations_dir = "drizzle"
+
+[[env.staging.r2_buckets]]
+binding = "PRODUCT_IMAGES"
+bucket_name = "expansive-soul-media-staging"
+
+# ------------------------------------------------------------- production
+[env.production]
+name = "expansive-soul"
+
+[env.production.vars]
+BRAND_NAME = "Expansive Soul"
+DOMAIN = "DOMAIN"
+MAILING_ADDRESS = "TODO: mailing address"
+REPLY_WINDOW_DAYS = "3"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "expansive-soul-production"
+database_id = "TODO-production-d1-id"
+migrations_dir = "drizzle"
+
+[[env.production.r2_buckets]]
+binding = "PRODUCT_IMAGES"
+bucket_name = "expansive-soul-media-production"

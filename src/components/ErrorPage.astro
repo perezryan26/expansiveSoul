@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+interface Props {
+  title: string;
+  heading: string;
+  body: string;
+}
+const { title, heading, body } = Astro.props;
+---
+
+<Base title={title} description={body} breath="calm" noindex>
+  <section class="section error">
+    <div class="container measure stack" style="--stack: var(--s-6)">
+      <h1 class="display">{heading}</h1>
+      <p class="lead">{body}</p>
+      <p>
+        <a class="btn btn-primary btn-lg" href="/">
+          Back to home
+        </a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .error {
+    min-height: calc(100svh - var(--nav-h) - 200px);
+    display: grid;
+    align-items: center;
+    text-align: center;
+  }
+  .error .measure {
+    margin-inline: auto;
+  }
+</style>

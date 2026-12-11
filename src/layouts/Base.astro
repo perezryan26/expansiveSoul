@@ -1,0 +1,92 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '../styles/global.css';
+import BreathBackground from '../components/BreathBackground.astro';
+import Footer from '../components/Footer.astro';
+import Nav from '../components/Nav.astro';
+import { breathKeyframesCss } from '../lib/breath';
+import { BRAND_NAME, SITE_URL } from '../lib/site';
+
+interface Props {
+  title?: string;
+  description: string;
+  /** Background intensity (SPEC §5.1): landing full, shop calm, admin static. */
+  breath?: 'full' | 'calm' | 'static';
+  noindex?: boolean;
+}
+const { title, description, breath = 'full', noindex = false } = Astro.props;
+const fullTitle = title ? `${title} · ${BRAND_NAME}` : BRAND_NAME;
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Blocking: set the theme before first paint so the wrong one never flashes. -->
+    <script is:inline>
+      (() => {
+        let t;
+        try {
+          t = localStorage.getItem('theme');
+        } catch {
+          /* storage blocked */
+        }
+        if (t !== 'light' && t !== 'dark')
+          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const d = document.documentElement;
+        d.dataset.theme = t;
+        d.classList.add('js');
+      })();
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#f7f9fc" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Fragment set:html={`<style>${breathKeyframesCss()}</style>`} />
+    <slot name="head" />
+  </head>
+  <body data-breath={breath}>
+    <a class="skip-link btn btn-primary" href="#main">
+      Skip to content
+    </a>
+    <BreathBackground />
+    <Nav />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      // Scroll reveal: fade + 12px rise, once (SPEC §5.4).
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            e.target.classList.add('is-visible');
+            io.unobserve(e.target);
+          }
+        },
+        { rootMargin: '0px 0px -8% 0px' },
+      );
+      for (const el of document.querySelectorAll('.reveal')) io.observe(el);
+    </script>
+
+    <style>
+      .skip-link {
+        position: fixed;
+        top: var(--s-2);
+        left: var(--s-2);
+        z-index: 100;
+        transform: translateY(-200%);
+      }
+      .skip-link:focus-visible {
+        transform: none;
+      }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+dist
+.astro
+.wrangler
+pnpm-lock.yaml
+worker-configuration.d.ts
+drizzle
+SPEC.md
+.lighthouseci
+.claude
+playwright-report
+test-results

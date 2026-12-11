@@ -1,0 +1,142 @@
+---
+// Dev-only component gallery. 404s in any built environment.
+import Accordion from '../components/ui/Accordion.astro';
+import EmptyState from '../components/ui/EmptyState.astro';
+import LockBadge from '../components/ui/LockBadge';
+import Price from '../components/ui/Price';
+import ProgressRing from '../components/ui/ProgressRing';
+import StyleguideDemo from '../components/StyleguideDemo';
+import Base from '../layouts/Base.astro';
+
+if (!import.meta.env.DEV) return new Response(null, { status: 404 });
+---
+
+<Base title="Styleguide" description="Design system" noindex>
+  <div class="container sg">
+    <section class="stack">
+      <p class="eyebrow">Typography</p>
+      <h1 class="display">
+        Display, <span class="serif">softly</span>
+      </h1>
+      <h2 class="h2">Heading two</h2>
+      <h3 class="h3">Heading three</h3>
+      <p class="lead measure">
+        Lead. You arrive, you settle, you notice the breath already moving through you.
+      </p>
+      <p class="measure">
+        Body copy at 17px with a 1.55 line height and a 65ch measure. TODO: copy.
+      </p>
+      <p class="caption">Caption, 13px</p>
+    </section>
+
+    <section class="stack">
+      <p class="eyebrow">Buttons</p>
+      <div class="row">
+        <button class="btn btn-primary btn-lg glow">Primary with breath glow</button>
+        <button class="btn btn-primary">Primary</button>
+        <button class="btn btn-secondary">Secondary</button>
+        <button class="btn btn-primary" disabled>
+          Disabled
+        </button>
+      </div>
+    </section>
+
+    <section class="stack">
+      <p class="eyebrow">Fields</p>
+      <div class="grid">
+        <div class="field">
+          <label for="sg-name">Name</label>
+          <input id="sg-name" class="input" placeholder="Your name" />
+        </div>
+        <div class="field">
+          <label for="sg-bad">Phone</label>
+          <input
+            id="sg-bad"
+            class="input"
+            aria-invalid="true"
+            aria-describedby="sg-bad-err"
+            value="abc"
+          />
+          <p id="sg-bad-err" class="field-error">
+            Please enter a phone number.
+          </p>
+        </div>
+        <div class="field span">
+          <label for="sg-msg">Message</label>
+          <textarea
+            id="sg-msg"
+            class="input"
+            placeholder="What would you like to explore?"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <p class="eyebrow">Cards, badges, price, ring</p>
+      <div class="grid">
+        <div class="card pad stack">
+          <LockBadge />
+          <h3 class="h3">Lesson two</h3>
+          <p class="muted">TODO: copy</p>
+        </div>
+        <div class="card pad stack">
+          <p>Clear quartz</p>
+          <Price cents={4800} />
+          <Price cents={4800} memberCents={4320} />
+          <ProgressRing value={0.66} size={56} label="Progress" />
+        </div>
+        <div class="card pad stack">
+          <div class="skeleton" style="height: 160px"></div>
+          <div class="skeleton" style="height: 16px; width: 60%"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack">
+      <p class="eyebrow">Islands: segmented, sheet, toast</p>
+      <StyleguideDemo client:load />
+    </section>
+
+    <section class="stack">
+      <p class="eyebrow">Accordion</p>
+      <Accordion
+        items={[
+          { q: 'Do I need experience?', a: 'TODO: copy' },
+          { q: 'Is breathwork safe for me?', a: 'TODO: copy' },
+        ]}
+      />
+    </section>
+
+    <section class="card">
+      <EmptyState title="New dates soon" body="TODO: copy">
+        <button class="btn btn-secondary">Stay in the loop</button>
+      </EmptyState>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .sg {
+    display: grid;
+    gap: var(--s-24);
+    padding-block: var(--s-16);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    align-items: center;
+  }
+  .grid {
+    display: grid;
+    gap: var(--s-6);
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  .span {
+    grid-column: 1 / -1;
+  }
+  .pad {
+    padding: var(--s-6);
+  }
+</style>

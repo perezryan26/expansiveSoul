@@ -1,0 +1,103 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const html = (page: import('@playwright/test').Page) => page.locator('html');
+
+test.describe('theme', () => {
+  test('follows the system before any choice', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/');
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('a stored choice beats the system, and is applied before first paint', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    // Record the theme the very first time <body> exists, i.e. before paint.
+    await page.addInitScript(() => {
+      new MutationObserver((_, obs) => {
+        if (document.body) {
+          (window as unknown as { firstTheme: string }).firstTheme =
+            document.documentElement.dataset.theme ?? '';
+          obs.disconnect();
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto('/');
+    expect(
+      await page.evaluate(() => (window as unknown as { firstTheme: string }).firstTheme),
+    ).toBe('light');
+  });
+
+  test('toggle flips, updates aria-pressed, and persists', async ({ page, isMobile }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    const toggle = page.locator('.theme-toggle:visible');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+  });
+});
+
+test.describe('breathing background', () => {
+  test('breathes by default', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#breath-canvas')).toHaveAttribute('data-ready', 'live');
+  });
+
+  test('renders one static frame under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('#breath-canvas')).toHaveAttribute('data-ready', 'static');
+  });
+
+  test('keeps the CSS gradient on low-end devices', async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }),
+    );
+    await page.goto('/');
+    await page.waitForTimeout(800);
+    await expect(page.locator('#breath-canvas')).not.toHaveAttribute('data-ready');
+  });
+});
+
+test('mobile menu opens, closes on Esc, and restores focus', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'mobile only');
+  await page.goto('/');
+  const open = page.getByRole('button', { name: 'Open menu' });
+  await open.click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden();
+  await expect(open).toBeFocused();
+});
+
+test('unknown routes get the calm 404 with a way home', async ({ page }) => {
+  const res = await page.goto('/does-not-exist');
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Back to home' }).click();
+  await expect(page).toHaveURL('/');
+});
+
+test('styleguide is not served in built environments', async ({ page }) => {
+  expect((await page.goto('/styleguide'))?.status()).toBe(404);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const path of ['/', '/does-not-exist']) {
+    test(`axe: ${path} in ${theme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto(path);
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+    });
+  }
+}
