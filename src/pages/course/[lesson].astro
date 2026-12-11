@@ -89,7 +89,7 @@ const locked = lesson.blocks.length - blocks.length;
     </header>
 
     {blocks.map((b) => (
-      <section class="block reveal" id={`block-${b.id}`} data-block={b.id}>
+      <section class="block" id={`block-${b.id}`} data-block={b.id}>
         {b.type === 'video' && (
           <VideoBlock
             client:visible={{ rootMargin: '400px' }}
