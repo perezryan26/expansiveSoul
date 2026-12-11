@@ -1,6 +1,6 @@
 // Shared breath engine (SPEC §5.1). Drives the background, the hero "one breath",
 // course pacer blocks and the CTA glow. Pure timing math + one shared rAF ticker.
-import { EXHALE_MS, HOLD_BOTTOM_MS, HOLD_TOP_MS, INHALE_MS } from '../config';
+import { EXHALE_MS, GUIDED_HOLD_MS, HOLD_BOTTOM_MS, HOLD_TOP_MS, INHALE_MS } from '../config';
 
 export type BreathPhase = 'inhale' | 'holdTop' | 'exhale' | 'holdBottom';
 
@@ -67,6 +67,60 @@ export function breathKeyframesCss(p: BreathPattern = AMBIENT): string {
     `:root{--breath-period:${period}ms}` +
     `@keyframes breath{0%{${low};${ease}}${pct(a)}{${high}}${pct(b)}{${high};${ease}}${pct(c)}{${low}}100%{${low}}}`
   );
+}
+
+// ---------------------------------------------------------------- guided
+
+/** One guided cycle (hero "one breath", SPEC §6): inhale → hold → exhale. */
+export const GUIDED: BreathPattern = {
+  inhaleMs: INHALE_MS,
+  holdTopMs: GUIDED_HOLD_MS,
+  exhaleMs: EXHALE_MS,
+  holdBottomMs: 0,
+};
+/** Crossfade between ambient and guided breathing at both ends of a guided cycle. */
+export const GUIDE_BLEND_MS = 900;
+
+export interface Guide {
+  start: number;
+  pattern: BreathPattern;
+  /** Cycles in a row (course pacers); the hero runs one. */
+  rounds?: number;
+  /** Set when stopped early: the breath holds there and blends back to ambient. */
+  stoppedAt?: number;
+}
+
+const guideLength = (g: Guide) =>
+  g.stoppedAt === undefined ? periodOf(g.pattern) * (g.rounds ?? 1) : g.stoppedAt - g.start;
+
+/** Pure: lungs value at `now`, given the ambient value and an optional guided cycle. */
+export function blendGuided(now: number, ambient: number, guide: Guide | null): number {
+  if (!guide) return ambient;
+  const t = now - guide.start;
+  const d = guideLength(guide);
+  if (t <= 0 || t >= d + GUIDE_BLEND_MS) return ambient;
+  const guided = breathAt(Math.min(t, d), guide.pattern).value;
+  const w = easeSine(Math.min(1, t / GUIDE_BLEND_MS, (d + GUIDE_BLEND_MS - t) / GUIDE_BLEND_MS));
+  return ambient + (guided - ambient) * w;
+}
+
+let guide: Guide | null = null;
+
+/** Start a guided cycle (or `rounds` of them); the background follows. Returns its start time. */
+export function startGuided(pattern = GUIDED, now = performance.now(), rounds = 1) {
+  guide = { start: now, pattern, rounds };
+  return now;
+}
+
+/** End a guided run early (pacer stopped); the background blends back from here. */
+export function stopGuided(now = performance.now()) {
+  if (guide && now < guide.start + guideLength(guide)) guide.stoppedAt = now;
+}
+
+/** What every breathing surface should show at `now` (ambient, or the guided cycle). */
+export function breathValue(now: number, speed = 1): number {
+  if (guide && now - guide.start >= guideLength(guide) + GUIDE_BLEND_MS) guide = null;
+  return blendGuided(now, breathAt(now * speed).value, guide);
 }
 
 // ---------------------------------------------------------------- ticker

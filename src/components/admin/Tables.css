@@ -1,0 +1,114 @@
+/* Same layer order as global.css: this file can load first, and the first @layer seen sets the order. */
+@layer tokens, base, components, utilities;
+/* Orders, Users and Subscribers tables. Builds on .table-wrap/.table in admin.css. */
+@layer components {
+  .tbl {
+    min-width: var(--tbl-min, 640px);
+  }
+  .tbl th[scope='row'] {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .tbl td,
+  .tbl th[scope='row'] {
+    vertical-align: middle;
+  }
+  .tbl tbody tr:hover > * {
+    background: color-mix(in srgb, var(--text) 3%, transparent);
+  }
+
+  /* Orders that need attention: tinted row plus an edge mark (the pill says why). */
+  .tbl tr[data-attention] > * {
+    background: color-mix(in srgb, var(--danger) 6%, transparent);
+  }
+  .tbl tr[data-attention] > :first-child {
+    box-shadow: inset 3px 0 0 var(--danger);
+  }
+
+  .tbl-mono {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .tbl-nowrap {
+    white-space: nowrap;
+  }
+  .tbl-email {
+    max-width: 260px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tbl-lines {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tbl-sub {
+    display: grid;
+    gap: 1px;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+  .tbl .pill {
+    gap: 4px;
+  }
+
+  /* Compact buttons; full 44px targets on touch. */
+  .btn.tbl-btn {
+    min-height: 32px;
+    padding: 0 var(--s-4);
+    font-size: var(--text-caption);
+  }
+  .btn.tbl-quiet {
+    --_bg: transparent;
+    --_fg: var(--accent-ink);
+    padding-inline: var(--s-3);
+  }
+  @media (pointer: coarse) {
+    .btn.tbl-btn {
+      min-height: 44px;
+    }
+  }
+  .tbl-btn:focus-visible,
+  .tbl a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tbl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--s-1);
+  }
+
+  /* Course progress: slim bar + number. */
+  .tbl-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .tbl-bar {
+    width: 72px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+  }
+  .tbl-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transition: transform var(--dur-3) var(--ease);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tbl-bar > span {
+      transition: none;
+    }
+  }
+}

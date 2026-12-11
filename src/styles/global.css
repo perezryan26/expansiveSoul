@@ -213,9 +213,16 @@
   .section {
     padding-block: calc(var(--section-gap) / 2);
   }
-  .section:not(:first-child) {
+  /* Skip rendering offscreen sections, except ones with islands: Chrome's
+     IntersectionObserver misses them after an anchor jump, so client:visible never hydrates. */
+  .section:not(:first-child):not(:has(astro-island)) {
     content-visibility: auto;
     contain-intrinsic-size: auto 720px;
+  }
+  .section-head {
+    display: grid;
+    gap: var(--s-4);
+    max-width: var(--text-max);
   }
   .stack > * + * {
     margin-top: var(--stack, var(--s-4));
@@ -355,6 +362,12 @@
   .btn-secondary {
     --_bg: transparent;
     border-color: var(--border-strong);
+  }
+  /* Destructive: red text, never a filled red slab. */
+  .btn-danger {
+    --_bg: transparent;
+    --_fg: var(--danger);
+    border-color: currentColor;
   }
   .btn-lg {
     min-height: 52px;
@@ -728,5 +741,607 @@
   }
   .glow::after {
     animation: none;
+  }
+}
+
+/* ---- Store (SPEC §7). Shared by shop islands and the lazily mounted cart drawer. */
+@layer components {
+  .product-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(var(--s-6), 3vw, var(--s-8));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
+  .product-card {
+    position: relative;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .product-link {
+    display: grid;
+    gap: var(--s-3);
+    text-decoration: none;
+    color: inherit;
+  }
+  .product-media {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .product-media img,
+  .gallery-track img,
+  .bag-line img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .product-media img {
+    transition: transform var(--dur-3) var(--ease);
+  }
+  .product-card:hover .product-media img {
+    transform: scale(1.03);
+  }
+  .product-name {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .product-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+    min-height: 44px;
+  }
+  /* Visible on hover/focus with a mouse; always present for keyboard and screen readers. */
+  .quicklook-btn {
+    margin-left: auto;
+    min-height: 36px;
+    padding: 0 var(--s-4);
+    font-size: var(--text-caption);
+  }
+  @media (hover: hover) {
+    .quicklook-btn {
+      opacity: 0;
+      transition: opacity var(--dur-1) var(--ease);
+    }
+    .product-card:hover .quicklook-btn,
+    .quicklook-btn:focus-visible {
+      opacity: 1;
+    }
+  }
+  @media (hover: none) {
+    .quicklook-btn {
+      display: none;
+    }
+  }
+
+  /* Quick-look: a sheet on touch; on desktop, an overlay grown from its card. */
+  .ql-grid {
+    display: grid;
+    gap: var(--s-6);
+  }
+  @media (min-width: 768px) {
+    .quicklook {
+      width: min(100% - 2 * var(--gutter), 760px);
+    }
+    .ql-grid {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    .quicklook.anchored {
+      inset: auto;
+      left: var(--ql-x, 50%);
+      top: var(--ql-y, 10vh);
+      width: var(--ql-w, 760px);
+      transform-origin: var(--ql-origin, center);
+      transform: scale(0.94);
+    }
+    .quicklook.anchored[open] {
+      transform: none;
+    }
+    @starting-style {
+      .quicklook.anchored[open] {
+        transform: scale(0.94);
+      }
+    }
+  }
+
+  .gallery {
+    position: relative;
+  }
+  .gallery-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .gallery-track::-webkit-scrollbar {
+    display: none;
+  }
+  .gallery-track img {
+    flex: 0 0 100%;
+    aspect-ratio: 1;
+    scroll-snap-align: center;
+  }
+  .gallery-nav {
+    position: absolute;
+    inset: auto var(--s-3) var(--s-3) auto;
+    display: flex;
+    gap: var(--s-2);
+  }
+  .gallery-nav .btn-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .details {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--s-4);
+    margin: 0;
+  }
+  .details dd {
+    margin: var(--s-1) 0 0;
+  }
+  .buy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    align-items: center;
+  }
+  .buy-row .add-to-bag {
+    flex: 1;
+    min-width: 160px;
+  }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+  }
+  .stepper output {
+    min-width: 2ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Cart drawer: slides in from the right; full width on phones. */
+  .drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(100%, 420px);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--border);
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+    color: var(--text);
+    box-shadow: var(--shadow-2);
+    flex-direction: column;
+    transform: translateX(100%);
+    transition:
+      transform var(--dur-3) var(--ease),
+      overlay var(--dur-3) allow-discrete,
+      display var(--dur-3) allow-discrete;
+  }
+  .drawer[open] {
+    display: flex;
+    transform: none;
+  }
+  @starting-style {
+    .drawer[open] {
+      transform: translateX(100%);
+    }
+  }
+  .drawer::backdrop {
+    background: var(--scrim);
+    opacity: 0;
+    transition:
+      opacity var(--dur-3) var(--ease),
+      overlay var(--dur-3) allow-discrete,
+      display var(--dur-3) allow-discrete;
+  }
+  .drawer[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--s-4) var(--s-4) var(--s-4) var(--s-6);
+    border-bottom: 1px solid var(--border);
+  }
+  .drawer-head h2 {
+    margin: 0;
+  }
+  .drawer-empty {
+    padding: var(--s-8) var(--s-6);
+  }
+  .bag-lines {
+    list-style: none;
+    margin: 0;
+    padding: var(--s-2) var(--s-6);
+    overflow: auto;
+    flex: 1;
+  }
+  .bag-line {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: var(--s-4);
+    padding: var(--s-4) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .bag-line img {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-input);
+    border: 1px solid var(--border);
+  }
+  .bag-line > div {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+  }
+  .drawer-foot .btn-lg {
+    width: 100%;
+  }
+  .bag-line a {
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .drawer-foot {
+    padding: var(--s-5) var(--s-6) calc(var(--s-6) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+  }
+  .drawer-foot p {
+    margin: 0;
+  }
+  .bag-total {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---- Course (SPEC §8). Shared by /course, lesson pages and the block islands. */
+@layer components {
+  /* Preview */
+  .course-hero-grid {
+    display: grid;
+    gap: var(--s-12);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .course-hero-grid {
+      grid-template-columns: 1fr 1.1fr;
+    }
+  }
+  .hero-links,
+  .end-links,
+  .health-actions,
+  .pacer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  .lesson-cards,
+  .lesson-path,
+  .outline,
+  .enroll-list,
+  .takeaway ul,
+  .health-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lesson-cards {
+    display: grid;
+    gap: var(--s-5);
+  }
+  @media (min-width: 960px) {
+    .lesson-cards {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .preview-card {
+    display: grid;
+    align-content: start;
+    gap: var(--s-3);
+    padding: var(--s-6);
+  }
+  /* Frosted: the outline stays readable (honest preview), the card recedes. */
+  .preview-card.locked {
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(160%) blur(16px);
+    backdrop-filter: saturate(160%) blur(16px);
+    box-shadow: none;
+  }
+  .preview-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .outline li::before,
+  .enroll-list li::before,
+  .health-list li::before {
+    content: '·';
+    margin-inline: 0 var(--s-2);
+    color: var(--accent-ink);
+  }
+  .enroll-card {
+    max-width: 560px;
+    margin-inline: auto;
+    padding: var(--s-8);
+    text-align: center;
+  }
+  .enroll-price {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .enroll-list {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  /* Paid home */
+  .course-home-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-8);
+  }
+  .lesson-path {
+    display: grid;
+    gap: var(--s-4);
+    max-width: 720px;
+  }
+  .lesson-node {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  /* The path: a thin line joining the nodes. */
+  .lesson-node + .lesson-node::before {
+    content: '';
+    position: absolute;
+    left: 19.5px;
+    bottom: calc(50% + 20px);
+    height: calc(100% - 40px + var(--s-4));
+    border-left: 1px solid var(--border-strong);
+  }
+  .node-dot {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .lesson-node[data-state='done'] .node-dot {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .lesson-node[data-state='started'] .node-dot {
+    border: 2px solid var(--accent);
+  }
+  .lesson-card {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-5) var(--s-6);
+    color: inherit;
+    text-decoration: none;
+    transition: transform var(--dur-2) var(--ease);
+  }
+  @media (hover: hover) {
+    .lesson-card:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Lesson */
+  .lesson-progress {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 5;
+    height: 2px;
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+  .lesson-progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-3) var(--ease);
+  }
+  .lesson {
+    max-width: 640px;
+    padding-block: var(--s-12) var(--s-24);
+  }
+  .lesson-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    font-size: var(--text-small);
+    text-decoration: none;
+  }
+  .block {
+    margin-top: var(--s-16);
+    scroll-margin-top: calc(var(--nav-h) + var(--s-8));
+  }
+  .prose p {
+    font-size: var(--text-lead);
+    line-height: 1.6;
+  }
+  .pull-quote {
+    margin: var(--s-8) 0 0;
+    padding-left: var(--s-5);
+    border-left: 2px solid var(--accent);
+    font-size: var(--text-h2);
+    line-height: 1.2;
+  }
+  .video {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--text) 6%, var(--surface));
+  }
+  .video iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .video-placeholder {
+    margin: 0;
+  }
+
+  /* Breath pacer */
+  .pacer {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-4);
+    padding: var(--s-8) var(--s-6);
+    text-align: center;
+  }
+  .pacer-stage {
+    width: min(220px, 60vw);
+  }
+  .pacer-ring {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .pacer-ring .ring-value {
+    transition: none;
+  }
+  .ring .pacer-orb {
+    fill: color-mix(in srgb, var(--accent) 16%, transparent);
+    stroke: none;
+    transform: scale(0.55);
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  .pacer-cue {
+    min-height: 1.3em;
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pacer-stage {
+      display: none;
+    }
+  }
+  .health-list {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .health-sheet {
+    text-align: start;
+  }
+  .health-list li {
+    display: flex;
+  }
+
+  /* Reflection, check, takeaway */
+  .check-q {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .check-options {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .check-option {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 48px;
+    padding: 0 var(--s-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-input);
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .check-option:has(:checked) {
+    border-color: var(--accent);
+  }
+  .check-option input {
+    accent-color: var(--accent);
+  }
+  .check-feedback {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .takeaway {
+    padding: var(--s-8);
+  }
+  .takeaway ul {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  /* End */
+  .lesson-end {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--s-4);
+    margin-top: var(--s-24);
+    text-align: center;
+  }
+  .end-glow {
+    position: absolute;
+    inset: -40% 0;
+    z-index: -1;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent
+    );
+    opacity: 0;
+    transform: scale(0.9);
+    transition:
+      opacity 1.6s var(--ease),
+      transform 1.6s var(--ease);
+    pointer-events: none;
+  }
+  .lesson-end.is-complete .end-glow {
+    opacity: 1;
+    transform: none;
+  }
+  .lesson-locked {
+    margin-top: var(--s-16);
+    padding: var(--s-8);
   }
 }

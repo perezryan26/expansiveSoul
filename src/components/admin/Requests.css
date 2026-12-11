@@ -1,0 +1,280 @@
+/* Same layer order as global.css: this file can load first, and the first @layer seen sets the order. */
+@layer tokens, base, components, utilities;
+/* Requests (SPEC §9.2.1): card grid + Focus Mode. */
+@layer components {
+  .req-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: var(--s-4);
+    transition:
+      opacity var(--dur-2) var(--ease),
+      transform var(--dur-2) var(--ease);
+  }
+  .req-grid[data-dim] {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  .req-skeleton,
+  .req-card {
+    height: 172px;
+  }
+  .req-skeleton {
+    border-radius: var(--radius-card);
+  }
+
+  /* Card: the name button stretches over the card; the star sits above it. */
+  .req-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: var(--s-2);
+    padding: var(--s-4) var(--s-4) var(--s-5) var(--s-5);
+    transition: transform var(--dur-1) var(--ease);
+  }
+  .req-card:has(.req-open:hover) {
+    transform: translateY(-2px);
+  }
+  .req-card[data-open] {
+    opacity: 0;
+  }
+  .req-card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin-right: calc(-1 * var(--s-2));
+  }
+  .req-name {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .req-open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .req-open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+  }
+  .req-open:focus-visible {
+    outline: none;
+  }
+  .req-open:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .req-star {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    color: var(--text-muted);
+  }
+  .req-star[aria-pressed='true'] {
+    color: var(--accent-ink);
+  }
+  .req-star:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .req-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin: 0;
+  }
+  .req-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin: var(--s-1) 0 0;
+    font-size: var(--text-small);
+    color: var(--text-muted);
+    align-self: start;
+  }
+
+  /* Focus Mode */
+  .req-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: var(--s-8) var(--s-6);
+    background: var(--scrim);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    backdrop-filter: saturate(140%) blur(14px);
+    overscroll-behavior: contain;
+  }
+  .req-overlay[data-fade] {
+    animation: req-fade var(--dur-1) var(--ease);
+  }
+  @keyframes req-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  .req-focus {
+    display: grid;
+    gap: var(--s-6);
+    width: min(720px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    padding: var(--s-8);
+    background: linear-gradient(var(--surface-strong), var(--surface-strong)), var(--bg-base);
+    box-shadow: var(--shadow-2);
+  }
+  .req-focus:focus {
+    outline: none;
+  }
+  .req-focus-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-1);
+  }
+  .req-focus-head > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .req-focus-head p {
+    margin: 0 0 var(--s-1);
+  }
+  .req-focus-name {
+    margin: 0;
+    font-size: var(--text-h2);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .req-focus .btn-icon:focus-visible,
+  .req-actions .btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .req-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-8);
+    margin: 0;
+    font-size: var(--text-lead);
+  }
+  .req-contact dd {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+  }
+  .req-message {
+    margin: 0;
+    max-width: 65ch;
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .req-focus .segmented {
+    justify-self: start;
+    max-width: 100%;
+  }
+  .req-notes textarea.input {
+    min-height: 96px;
+  }
+  .req-save {
+    min-height: 1lh;
+    margin: 0;
+  }
+  .req-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  .req-hint {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    margin: 0;
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--border);
+  }
+  .req-hint kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* The morph: card ⇄ panel. Images cover the growing box so text doesn't stretch. */
+  ::view-transition-group(*.req-morph) {
+    overflow: clip;
+    border-radius: var(--radius-card);
+    animation-duration: var(--dur-2);
+    animation-timing-function: var(--ease);
+  }
+  ::view-transition-old(*.req-morph),
+  ::view-transition-new(*.req-morph) {
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+    animation-duration: var(--dur-1);
+    animation-timing-function: var(--ease);
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--dur-1);
+  }
+
+  @media (max-width: 767px) {
+    .req-overlay {
+      padding: var(--s-3) var(--s-2) calc(var(--s-2) + env(safe-area-inset-bottom));
+      place-items: end stretch;
+    }
+    .req-focus {
+      width: 100%;
+      height: 100%;
+      align-content: start;
+      padding: var(--s-5);
+    }
+    .req-focus .segmented label {
+      padding: 0 var(--s-2);
+      min-height: 44px;
+    }
+    .req-hint > span[aria-hidden] {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .req-grid,
+    .req-card {
+      transition: opacity var(--dur-1) var(--ease);
+    }
+    .req-grid[data-dim] {
+      transform: none;
+    }
+    .req-card:has(.req-open:hover) {
+      transform: none;
+    }
+  }
+}

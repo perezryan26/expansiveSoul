@@ -1,0 +1,55 @@
+// Caching rule (SPEC §3): only anonymous public pages are cached, 60 s, per colo.
+// Everything else (/account, /course*, /admin*, /api/*) never touches the cache.
+import { defineMiddleware } from 'astro:middleware';
+import { env, waitUntil } from 'cloudflare:workers';
+import { verifyAccessJwt } from './server/access';
+import { log } from './server/log';
+import { CACHED } from './server/pageCache';
+
+const PAGE_TTL_S = 60;
+
+/** Cache key: path only, so ?utm_… links share one entry. */
+const pageCacheKey = (origin: string, path: string) => new Request(origin + path);
+
+const ADMIN = /^\/(api\/)?admin(\/|$)/;
+
+export const onRequest = defineMiddleware(async ({ request, url, locals }, next) => {
+  // Admin (SPEC §9.1): Access guards the edge; we verify its JWT too. `astro dev` only:
+  // no Access in front, so it's open locally (never in a build).
+  if (ADMIN.test(url.pathname)) {
+    const email = import.meta.env.DEV
+      ? 'dev@localhost'
+      : await verifyAccessJwt(request.headers.get('cf-access-jwt-assertion'), {
+          teamDomain: env.CF_ACCESS_TEAM_DOMAIN,
+          aud: env.CF_ACCESS_AUD,
+          jwks: env.CF_ACCESS_JWKS,
+        });
+    if (email === null) {
+      log('warn', 'admin.denied', { route: url.pathname });
+      return new Response('Unauthorized', {
+        status: 401,
+        headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain' },
+      });
+    }
+    locals.adminEmail = email;
+    const res = await next();
+    const out = new Response(res.body, res); // headers may be immutable
+    out.headers.set('Cache-Control', 'private, no-store');
+    return out;
+  }
+
+  if (import.meta.env.DEV || request.method !== 'GET' || !CACHED.test(url.pathname)) return next();
+
+  const cache = await caches.open('pages');
+  const key = pageCacheKey(url.origin, url.pathname);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+
+  const res = await next();
+  if (res.status !== 200 || res.headers.has('set-cookie')) return res;
+  const out = new Response(res.body, res);
+  // s-maxage is the edge TTL; browsers revalidate every time.
+  out.headers.set('Cache-Control', `public, max-age=0, s-maxage=${PAGE_TTL_S}`);
+  waitUntil(cache.put(key, out.clone()));
+  return out;
+});

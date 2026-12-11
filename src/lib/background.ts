@@ -1,7 +1,7 @@
 // Breathing background (SPEC §5.1): one fixed full-viewport canvas, plain WebGL,
 // one fragment shader. Palette comes from the same CSS custom properties as the UI.
 import { THEME_SHADER_LERP_MS } from '../config';
-import { breathAt, onFrame, prefersReducedMotion, syncCssBreath } from './breath';
+import { breathValue, onFrame, prefersReducedMotion, syncCssBreath } from './breath';
 
 /** body[data-breath] values. `calm` = shop (slowed, dimmed); `static` = admin / reading. */
 type Mode = 'full' | 'calm' | 'static';
@@ -71,14 +71,27 @@ function isLowEnd() {
   return (n.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2;
 }
 
+/**
+ * No GPU: Chrome still offers WebGL through a CPU rasterizer (SwiftShader, llvmpipe), and a
+ * full-screen shader there blocks the main thread for seconds. Keep the static CSS gradient.
+ */
+function softwareGl(gl: WebGLRenderingContext) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  if (!/swiftshader|llvmpipe|softpipe|software/i.test(renderer)) return false;
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return true;
+}
+
 export function startBackground(canvas: HTMLCanvasElement) {
   if (isLowEnd()) return; // static CSS gradient stays
   const gl = canvas.getContext('webgl', {
     antialias: false,
     alpha: false,
     powerPreference: 'low-power',
+    failIfMajorPerformanceCaveat: true,
   });
-  if (!gl) return;
+  if (!gl || softwareGl(gl)) return;
 
   const prog = gl.createProgram();
   for (const [type, src] of [
@@ -150,7 +163,7 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: WebGLPr
     const animated = !reduced && m.speed > 0;
     // Static frames sit mid-breath at a fixed, pleasant arrangement.
     const time = animated ? (now / 1000) * m.speed : 40;
-    const breath = animated ? breathAt(now * m.speed).value * m.amp : 0.5 * MODES.full.amp;
+    const breath = animated ? breathValue(now, m.speed) * m.amp : 0.5 * MODES.full.amp;
 
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uTime, time);
