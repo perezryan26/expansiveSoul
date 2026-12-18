@@ -47,7 +47,8 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
     const w = Math.min(760, innerWidth - 32);
     const h = d.offsetHeight;
     const x = Math.min(Math.max(16, r.left + r.width / 2 - w / 2), innerWidth - w - 16);
-    const y = Math.max(16, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 16));
+    const top = parseFloat(getComputedStyle(d).getPropertyValue('--nav-h')) + 16; // below the nav
+    const y = Math.max(top, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 16));
     d.style.setProperty('--ql-w', `${w}px`);
     d.style.setProperty('--ql-x', `${x}px`);
     d.style.setProperty('--ql-y', `${y}px`);
