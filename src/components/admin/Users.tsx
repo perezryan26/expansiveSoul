@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { MEMBER_DISCOUNT_PCT } from '../../config';
 import { api, fmtDate, matches, optimistic } from './api';
 import type { SectionProps } from './sections';
-import { Chips, Empty, Loading, Pill, useConfirm } from './ui';
+import { Chips, Email, Empty, Loading, Pill, useConfirm } from './ui';
 import './Tables.css';
 
 type Access = 'stripe' | 'comp' | null;
@@ -127,7 +127,7 @@ export default function Users({ query, tools, clearQuery }: SectionProps) {
               return (
                 <tr key={u.id}>
                   <th scope="row" className="tbl-email">
-                    {u.email}
+                    <Email value={u.email} />
                   </th>
                   <td className="tbl-nowrap">
                     <time dateTime={u.createdAt}>{fmtDate(u.createdAt)}</time>

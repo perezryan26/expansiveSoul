@@ -96,7 +96,7 @@ const ld = {
 
 <Base
   title="Course"
-  description="TODO: copy. Three short, gentle lessons in breathwork. Start with a free intro."
+  description="TODO: copy. Three short, gentle lessons in breathwork. Start with a free preview."
   breath="calm"
   ogImage="/og/course.png"
 >
@@ -189,7 +189,7 @@ const ld = {
             <p class="hero-links">
               <a class="btn btn-primary btn-lg" href={`/course/${LESSONS[0]?.slug}`}>
                 <Play size={18} stroke-width={1.5} aria-hidden="true" />
-                Try the free intro
+                Try a free preview
               </a>
               <a class="btn btn-secondary btn-lg" href="#enroll">
                 See the price
@@ -217,7 +217,7 @@ const ld = {
                     <span class="caption">
                       Lesson {i + 1} · {l.durationMin} min
                     </span>
-                    {open ? <span class="badge">Free intro</span> : <LockBadge />}
+                    {open ? <span class="badge">Free preview</span> : <LockBadge />}
                   </div>
                   <h3 class="h3">{l.title}</h3>
                   <p class="muted">{l.outcome}</p>
@@ -228,7 +228,7 @@ const ld = {
                   </ul>
                   {open && (
                     <a class="link" href={`/course/${l.slug}`}>
-                      Start the intro
+                      Preview the lesson
                     </a>
                   )}
                 </li>

@@ -35,10 +35,10 @@
   .tbl-nowrap {
     white-space: nowrap;
   }
+  /* Wraps only after the `@` (<Email>) or at a hyphen, never mid-word. */
   .tbl-email {
-    max-width: 260px;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
   }
   .tbl-lines {
     display: grid;

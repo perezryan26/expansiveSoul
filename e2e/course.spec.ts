@@ -28,7 +28,7 @@ async function paidUser(page: Page, tag: string) {
 }
 
 test.describe('preview (visitor and free)', () => {
-  test('honest preview: free intro, locked lessons with outlines, sign-in CTA', async ({
+  test('honest preview: free preview, locked lessons with outlines, sign-in CTA', async ({
     page,
   }) => {
     const res = await page.goto('/course');

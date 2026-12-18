@@ -9,7 +9,7 @@ import Sheet from '../ui/Sheet';
 import { toast } from '../ui/toast';
 import { api, ApiError, downloadCsv, fmtDate, matches } from './api';
 import type { SectionProps } from './sections';
-import { Chips, Empty, Loading, Pill } from './ui';
+import { Chips, Email, Empty, Loading, Pill } from './ui';
 import './Tables.css';
 
 type Status = 'paid' | 'fulfilled' | 'refunded' | 'attention';
@@ -154,7 +154,9 @@ export default function Orders({ query, tools, clearQuery }: SectionProps) {
                   <td className="tbl-nowrap">
                     <time dateTime={o.createdAt}>{fmtDate(o.createdAt)}</time>
                   </td>
-                  <td className="tbl-email">{o.email}</td>
+                  <td className="tbl-email">
+                    <Email value={o.email} />
+                  </td>
                   <td>
                     <ul className="tbl-lines">
                       {o.items.map((i) => (
