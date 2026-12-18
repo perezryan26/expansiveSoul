@@ -210,6 +210,10 @@ const current = (href: string) =>
     display: none;
   }
   @media (max-width: 860px) {
+    /* margin-right: auto spaces the wordmark; a small minimum keeps it on one line on phones. */
+    .nav-inner {
+      gap: var(--s-2);
+    }
     .nav-links,
     .desktop-only {
       display: none;
