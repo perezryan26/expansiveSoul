@@ -62,6 +62,7 @@
     min-height: 32px;
     padding: 0 var(--s-4);
     font-size: var(--text-caption);
+    white-space: nowrap; /* table cells shrink to min-content; the table scrolls instead */
   }
   .btn.tbl-quiet {
     --_bg: transparent;

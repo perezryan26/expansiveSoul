@@ -217,7 +217,10 @@ const faq = [
   @media (max-width: 860px) {
     .split,
     .split-form {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(
+        0,
+        1fr
+      ); /* an input's intrinsic width must not widen the column */
     }
     .portrait {
       width: min(100%, 420px);

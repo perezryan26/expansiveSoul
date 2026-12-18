@@ -310,7 +310,8 @@
     justify-content: center;
     gap: var(--s-2);
     min-height: 44px;
-    padding: 0 var(--s-6);
+    max-width: 100%;
+    padding: var(--s-1) var(--s-6); /* block padding only shows once a label wraps */
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: var(--_bg);
@@ -318,9 +319,11 @@
     font-size: var(--text-small);
     font-weight: 500;
     letter-spacing: -0.005em;
-    line-height: 1;
+    line-height: 1.2;
+    text-align: center;
     text-decoration: none;
-    white-space: nowrap;
+    /* One line when it fits; two balanced lines rather than overflowing a narrow card. */
+    text-wrap: balance;
     cursor: pointer;
     transition:
       transform var(--dur-1) var(--ease),
@@ -368,7 +371,7 @@
   }
   .btn-lg {
     min-height: 52px;
-    padding: 0 var(--s-8);
+    padding-inline: var(--s-8);
     font-size: var(--text-body);
   }
   .btn-icon {
