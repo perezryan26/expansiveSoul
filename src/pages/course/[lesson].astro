@@ -56,7 +56,6 @@ const mainVideo = lesson.blocks.find((b) => b.type === 'video')?.id;
 
 const index = LESSONS.indexOf(lesson);
 const nextLesson = LESSONS[index + 1];
-const locked = lesson.blocks.length - blocks.length;
 ---
 
 <Base
@@ -175,7 +174,7 @@ const locked = lesson.blocks.length - blocks.length;
           The rest of this lesson is for members
         </h2>
         <p class="muted">
-          {locked} more {locked === 1 ? 'part' : 'parts'} with the full course. The whole lesson:
+          You’ve seen the free preview. The full course includes the whole lesson:
         </p>
         <ul class="outline caption">
           {lesson.outline.map((o) => (

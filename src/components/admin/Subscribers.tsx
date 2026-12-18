@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, downloadCsv, fmtDate, matches, optimistic, useList } from './api';
 import type { SectionProps } from './sections';
-import { Chips, Empty, Loading, Pill, useConfirm } from './ui';
+import { Chips, Email, Empty, Loading, Pill, useConfirm } from './ui';
 import './Tables.css';
 
 type Status = 'subscribed' | 'unsubscribed';
@@ -112,7 +112,7 @@ export default function Subscribers({ query, tools, clearQuery }: SectionProps) 
             {shown.map((s) => (
               <tr key={s.id}>
                 <th scope="row" className="tbl-email">
-                  {s.email}
+                  <Email value={s.email} />
                 </th>
                 <td>
                   {s.status === 'subscribed' ? (

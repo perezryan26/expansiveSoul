@@ -33,6 +33,19 @@ export function Chips<T extends string>({
 }
 
 /** Status pill. `tone` picks a color; text always says the status (never color alone). */
+/** An address that may wrap after the `@`, never mid-word (pair with `.tbl-email`). */
+export function Email({ value }: { value: string }) {
+  const at = value.lastIndexOf('@');
+  if (at < 0) return <>{value}</>;
+  return (
+    <>
+      {value.slice(0, at + 1)}
+      <wbr />
+      {value.slice(at + 1)}
+    </>
+  );
+}
+
 export function Pill({
   tone = 'neutral',
   children,
