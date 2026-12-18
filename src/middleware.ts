@@ -13,7 +13,23 @@ const pageCacheKey = (origin: string, path: string) => new Request(origin + path
 
 const ADMIN = /^\/(api\/)?admin(\/|$)/;
 
-export const onRequest = defineMiddleware(async ({ request, url, locals }, next) => {
+// Same as public/_headers, which covers static files (those never reach the Worker).
+// Cross-site POSTs are already refused by Astro's `security.checkOrigin` (on by default).
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+};
+
+export const onRequest = defineMiddleware(async (ctx, next) => {
+  const res = await route(ctx, next);
+  const out = new Response(res.body, res); // headers may be immutable
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  return out;
+});
+
+const route: Parameters<typeof defineMiddleware>[0] = async ({ request, url, locals }, next) => {
   // Admin (SPEC §9.1): Access guards the edge; we verify its JWT too. `astro dev` only:
   // no Access in front, so it's open locally (never in a build).
   if (ADMIN.test(url.pathname)) {
@@ -52,4 +68,4 @@ export const onRequest = defineMiddleware(async ({ request, url, locals }, next)
   out.headers.set('Cache-Control', `public, max-age=0, s-maxage=${PAGE_TTL_S}`);
   waitUntil(cache.put(key, out.clone()));
   return out;
-});
+};

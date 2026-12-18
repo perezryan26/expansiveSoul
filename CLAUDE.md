@@ -94,6 +94,7 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
   - Deleting an account uses Better Auth's `delete-user`, which needs a sign-in under a day old. FKs with `ON DELETE CASCADE` remove sessions, accounts and entitlements. New user-owned tables must cascade, except orders (`SET NULL`, §1.1).
   - Paid = `isPaid(db, userId)` in `src/server/entitlements.ts`.
 - Caching (`src/middleware.ts`, rule in `src/server/pageCache.ts`): `/`, `/shop`, `/shop/[slug]` (never `/shop/success`) are cached 60 s in the `pages` cache, keyed by path only. Those pages must never read the session. Per-user UI reads `me()` from `src/lib/me.ts` (one shared `/api/me` fetch per page); the nav account link is the first example.
+- Security headers (`frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, HSTS) are set twice: in `src/middleware.ts` for Worker responses and in `public/_headers` for static files, which never reach the Worker. Change both together. Cross-site POSTs are refused by Astro's default `security.checkOrigin`. Put JSON-LD through `jsonLd()` from `site.ts`, never raw `JSON.stringify`.
 - Store (§7):
   - Cart: `src/lib/cart.ts` (`$cart` persisted to localStorage, `$cartOpen`, `openCart()`). The drawer (`src/components/shop/CartDrawer.tsx`) is mounted by `openCart()` on first open, so pages pay nothing for it until then. The nav bag button subscribes to `$cart`.
   - Prices in islands go through `PriceTag` + `useMe()`: anonymous in HTML, member price after `/api/me`. `memberPrice()` is display only; Stripe's coupon computes the charge.

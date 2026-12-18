@@ -5,7 +5,7 @@ import { and, asc, eq, gt } from 'drizzle-orm';
 import { MapPin } from '@lucide/astro';
 import { getDb } from '../../db';
 import { events } from '../../db/schema';
-import { BRAND_NAME, SITE_URL } from '../../lib/site';
+import { BRAND_NAME, jsonLd, SITE_URL } from '../../lib/site';
 import NewsletterForm from '../forms/NewsletterForm';
 import EmptyState from '../ui/EmptyState.astro';
 
@@ -34,7 +34,7 @@ function when(e: (typeof upcoming)[number]) {
   return { day, time };
 }
 
-const jsonLd = upcoming.map((e) => ({
+const ld = upcoming.map((e) => ({
   '@context': 'https://schema.org',
   '@type': 'Event',
   name: e.title,
@@ -109,8 +109,8 @@ const jsonLd = upcoming.map((e) => ({
       <NewsletterForm client:visible siteKey={env.PUBLIC_TURNSTILE_SITE_KEY} />
     </div>
   </div>
-  {jsonLd.map((d) => (
-    <script type="application/ld+json" set:html={JSON.stringify(d)} />
+  {ld.map((d) => (
+    <script type="application/ld+json" set:html={jsonLd(d)} />
   ))}
 </section>
 

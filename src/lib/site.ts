@@ -18,3 +18,6 @@ export const mediaUrl = (key: string) =>
 
 /** Uploaded images come in three widths; the stored key is the 960w one. */
 export const IMAGE_WIDTHS = [480, 960, 1600] as const;
+
+/** JSON for `<script type="application/ld+json" set:html>`: `<` escaped so a `</script>` in data can't end the tag. */
+export const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
