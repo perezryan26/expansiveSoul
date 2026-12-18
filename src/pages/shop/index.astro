@@ -13,7 +13,7 @@ const items = (await activeProducts(getDb(env.DB))).map(toShopProduct);
 
 <Base
   title="Shop"
-  description="TODO: copy. A few natural crystals, chosen by hand."
+  description="A small collection of natural crystals, described by where they come from and how they look."
   breath="calm"
   ogImage="/og/shop.png"
 >
@@ -22,10 +22,11 @@ const items = (await activeProducts(getDb(env.DB))).map(toShopProduct);
       <header class="section-head">
         <p class="eyebrow">Shop</p>
         <h1 id="shop-title" class="h1">
-          TODO: copy. Small things to hold.
+          Small things <span class="serif">to hold</span>.
         </h1>
         <p class="lead">
-          TODO: copy. A few natural crystals, described by where they come from and how they look.
+          A few natural crystals, each described by where it comes from and how it looks. Every
+          piece is a little different.
         </p>
         <p class="caption member-note" data-member-note>
           Course members save {MEMBER_DISCOUNT_PCT}%. Shipping is flat and US only.
@@ -34,7 +35,10 @@ const items = (await activeProducts(getDb(env.DB))).map(toShopProduct);
       {items.length ? (
         <ShopGrid client:idle products={items} />
       ) : (
-        <EmptyState title="New pieces soon" body="TODO: copy. We’re choosing the next few.">
+        <EmptyState
+          title="New pieces soon"
+          body="We’re choosing the next few pieces. Check back soon."
+        >
           <a class="btn btn-secondary" href="/#events">
             See upcoming events
           </a>

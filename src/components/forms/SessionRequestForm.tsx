@@ -48,8 +48,8 @@ export default function SessionRequestForm({
           Thank you. <span class="serif">Breathe easy.</span>
         </p>
         <p class="muted">
-          TODO: copy. Your request is with us, and we’ll reply within {days}. A copy is on its way
-          to your inbox.
+          Your request is with us, and we’ll reply within {days}. A copy is on its way to your
+          inbox.
         </p>
       </div>
     );

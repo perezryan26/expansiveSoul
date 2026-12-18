@@ -34,12 +34,10 @@ export default function NewsletterWelcome(p: NewsletterWelcomeProps) {
     >
       <Text style={s.h1}>Welcome. Take a breath.</Text>
       <Text style={s.p}>
-        TODO: copy. Thanks for joining. We write rarely, and only when there is something worth your
-        attention.
+        Thanks for joining. We write rarely, and only when there’s something worth your time.
       </Text>
       <Text style={s.p}>
-        TODO: copy. Expect new event dates, an occasional practice to try, and news about the
-        course.
+        Expect new event dates, an occasional practice to try, and news about the course.
       </Text>
     </Layout>
   );

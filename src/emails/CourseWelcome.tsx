@@ -1,4 +1,5 @@
 import { Button, Link, Text } from '@react-email/components';
+import { MEMBER_DISCOUNT_PCT } from '../config';
 import Layout, { s } from './_components/Layout';
 
 export interface CourseWelcomeProps {
@@ -15,15 +16,15 @@ export default function CourseWelcome(p: CourseWelcomeProps) {
     <Layout brand={p.brand} preview="Your course is ready whenever you are.">
       <Text style={s.h1}>You’re in. Take your time.</Text>
       <Text style={s.p}>
-        TODO: copy. The course is three short lessons. Start with the first; after that, go in any
-        order and come back as often as you like.
+        The course is three short lessons. Begin with the first; after that, take them in any order
+        and come back to them as often as you like.
       </Text>
       <Button href={p.lessonUrl} style={s.button}>
         Start lesson 1
       </Button>
       <Text style={s.p}>
-        TODO: copy. Your membership also includes 10% off in the shop, always. Sign in and the
-        member price appears on its own.
+        Your membership also includes {MEMBER_DISCOUNT_PCT}% off in the shop, for good. Sign in and
+        you’ll see member prices automatically.
       </Text>
       <Text style={s.muted}>
         Breath exercises are gentle and optional. Stop if you feel dizzy or unwell, and check with

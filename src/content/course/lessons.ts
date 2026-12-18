@@ -1,5 +1,6 @@
 // Course content (SPEC §8.1). Typed config: the server decides which blocks a user
-// may receive (see src/server/course.ts). All copy is placeholder.
+// may receive (see src/server/course.ts). Lesson titles and outcomes are a first draft;
+// the teaching inside each lesson (blocks marked TODO) comes from the teacher.
 
 /** Seconds per phase. */
 export interface PacerPattern {
@@ -51,8 +52,8 @@ export const LESSONS: Lesson[] = [
   {
     id: 'lesson-1',
     slug: 'arriving',
-    title: 'TODO: Arriving in your breath',
-    outcome: 'TODO: copy. Notice how you breathe right now, without changing a thing.',
+    title: 'Arriving in your breath',
+    outcome: 'Notice how you breathe right now, without changing a thing.',
     durationMin: 12,
     outline: ['Welcome', 'Noticing your breath', 'A first slow round', 'Reflection'],
     blocks: [
@@ -122,8 +123,8 @@ export const LESSONS: Lesson[] = [
   {
     id: 'lesson-2',
     slug: 'box-breathing',
-    title: 'TODO: Finding a steady rhythm',
-    outcome: 'TODO: copy. Practise an even, four-part rhythm you can use anywhere.',
+    title: 'Finding a steady rhythm',
+    outcome: 'Practice an even, four-part rhythm you can come back to anywhere.',
     durationMin: 15,
     outline: ['Why rhythm helps', 'Box breathing', 'Reflection', 'Quick check'],
     blocks: [
@@ -171,8 +172,8 @@ export const LESSONS: Lesson[] = [
   {
     id: 'lesson-3',
     slug: 'everyday-practice',
-    title: 'TODO: Making it yours',
-    outcome: 'TODO: copy. Build a two-minute practice that fits into an ordinary day.',
+    title: 'Making it yours',
+    outcome: 'Build a two-minute practice that fits into an ordinary day.',
     durationMin: 14,
     outline: ['Small and often', 'A two-minute practice', 'Your plan'],
     blocks: [

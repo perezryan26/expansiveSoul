@@ -16,7 +16,7 @@ export default function Shipped(p: ShippedProps) {
   return (
     <Layout brand={p.brand} preview={`Shipped with ${p.carrier}. Tracking: ${p.tracking}`}>
       <Text style={s.h1}>Your order is on its way.</Text>
-      <Text style={s.p}>TODO: copy. We packed it by hand. It should reach you in a few days.</Text>
+      <Text style={s.p}>It should reach you within a few days. Here’s what’s inside:</Text>
       {p.items.map((i) => (
         <Text key={i} style={{ ...s.p, margin: '0 0 4px' }}>
           {i}
