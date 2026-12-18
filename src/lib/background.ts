@@ -54,8 +54,12 @@ type Palette = number[]; // bg(3) + blobs(15) + weights(5)
 
 function readPalette(): Palette {
   const s = getComputedStyle(document.documentElement);
+  // The CSS minifier shortens colours (#ffffff → #fff, or a name); a 2D context
+  // normalises any opaque colour back to #rrggbb.
+  const ctx = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
   const rgb = (name: string) => {
-    const h = s.getPropertyValue(name).trim().replace('#', '');
+    ctx.fillStyle = s.getPropertyValue(name).trim();
+    const h = String(ctx.fillStyle).slice(1);
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   };
   const weights = s.getPropertyValue('--blob-weights').trim().split(/\s+/).map(Number);

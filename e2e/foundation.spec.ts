@@ -72,6 +72,40 @@ test.describe('breathing background', () => {
     await expect(page.locator('#breath-canvas')).toHaveAttribute('data-ready', 'static');
   });
 
+  test('theme switches hand the shader valid colours (minified CSS)', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { badUniform: boolean };
+      w.badUniform = false;
+      const p = WebGLRenderingContext.prototype;
+      for (const k of ['uniform3fv', 'uniform1fv'] as const) {
+        const orig = p[k] as (...a: unknown[]) => void;
+        (p as unknown as Record<string, unknown>)[k] = function (
+          this: WebGLRenderingContext,
+          loc: unknown,
+          v: ArrayLike<number>,
+        ) {
+          if (Array.from(v).some(Number.isNaN)) w.badUniform = true;
+          return orig.call(this, loc, v);
+        };
+      }
+    });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/');
+    test.skip(!(await gpu(page)), 'no GPU: no shader');
+    await expect(page.locator('#breath-canvas')).toHaveAttribute('data-ready', 'live');
+    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    const toggle = page.locator('.theme-toggle:visible');
+    await toggle.click(); // → light (its palette has a minified #fff)
+    await toggle.click(); // → dark
+    await page.waitForTimeout(1500);
+    expect(
+      await page.evaluate(() => (window as unknown as { badUniform: boolean }).badUniform),
+    ).toBe(false);
+  });
+
   test('keeps the CSS gradient on low-end devices', async ({ page }) => {
     await page.addInitScript(() =>
       Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }),
