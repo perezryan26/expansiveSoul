@@ -36,6 +36,7 @@
     "@react-email/render": "^2.3.1",
     "astro": "^7.5.0",
     "better-auth": "^1.7.30",
+    "cally": "0.10.1",
     "drizzle-orm": "^0.45.4",
     "lucide-preact": "^1.89.0",
     "lucide-react": "^1.89.0",
