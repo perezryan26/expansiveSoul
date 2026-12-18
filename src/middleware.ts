@@ -1,5 +1,6 @@
 // Caching rule (SPEC §3): only anonymous public pages are cached, 60 s, per colo.
 // Everything else (/account, /course*, /admin*, /api/*) never touches the cache.
+import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { env, waitUntil } from 'cloudflare:workers';
 import { verifyAccessJwt } from './server/access';
@@ -29,7 +30,10 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   return out;
 });
 
-const route: Parameters<typeof defineMiddleware>[0] = async ({ request, url, locals }, next) => {
+const route = async (
+  { request, url, locals }: APIContext,
+  next: MiddlewareNext,
+): Promise<Response> => {
   // Admin (SPEC §9.1): Access guards the edge; we verify its JWT too. `astro dev` only:
   // no Access in front, so it's open locally (never in a build).
   if (ADMIN.test(url.pathname)) {
