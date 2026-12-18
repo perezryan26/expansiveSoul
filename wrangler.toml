@@ -45,6 +45,7 @@ crons = ["0 3 * * 1"]
 # ---------------------------------------------------------------- staging
 [env.staging]
 name = "expansive-soul-staging"
+routes = [{ pattern = "staging.expansivesoul.org", custom_domain = true }]
 
 [env.staging.vars]
 BRAND_NAME = "Expansive Soul"
@@ -74,6 +75,7 @@ crons = ["0 3 * * 1"]
 # ------------------------------------------------------------- production
 [env.production]
 name = "expansive-soul"
+routes = [{ pattern = "expansivesoul.org", custom_domain = true }]
 
 [env.production.vars]
 BRAND_NAME = "Expansive Soul"
