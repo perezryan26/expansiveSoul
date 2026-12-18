@@ -58,8 +58,8 @@ export function breathKeyframesCss(p: BreathPattern = AMBIENT): string {
   const period = periodOf(p);
   const pct = (ms: number) => `${((ms / period) * 100).toFixed(3)}%`;
   const ease = 'animation-timing-function:cubic-bezier(.37,0,.63,1)';
-  const low = 'opacity:var(--breath-low,.3);transform:scale(.97)';
-  const high = 'opacity:var(--breath-high,.85);transform:scale(1.04)';
+  const low = 'opacity:var(--breath-low,.3)';
+  const high = 'opacity:var(--breath-high,.85)';
   const a = p.inhaleMs;
   const b = a + p.holdTopMs;
   const c = b + p.exhaleMs;

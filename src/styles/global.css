@@ -377,13 +377,14 @@
     --_bg: transparent;
   }
 
-  /* The one thing that pulses: the primary CTA glow, on the breath clock.
-     The shadow's box sits inside the button (a box-shadow leaves its own box unlit, and the
-     breath scales it to 1.04) and has no spread, so only the soft falloff shows. */
+  /* The one thing that pulses: the primary CTA glow, on the breath clock (opacity only).
+     The box matches the button exactly: inside the button's stacking context this layer paints
+     above its background, and an outer box-shadow paints only outside its own box, so nothing
+     lands on the button and the halo starts at its edge. No spread: only the soft falloff. */
   .glow::after {
     content: '';
     position: absolute;
-    inset: 6px;
+    inset: 0;
     z-index: -2;
     border-radius: inherit;
     box-shadow:
