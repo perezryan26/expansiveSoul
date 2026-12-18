@@ -29,7 +29,7 @@ export default function ProductInfo(p: {
       {details.length > 0 && (
         <dl class="details">
           {details.map(([k, label]) => (
-            <div key={k}>
+            <div key={k} class={k === 'notes' ? 'details-wide' : undefined}>
               <dt class="caption">{label}</dt>
               <dd>{p.product.details[k as keyof typeof LABELS]}</dd>
             </div>

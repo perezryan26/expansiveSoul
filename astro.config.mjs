@@ -10,6 +10,8 @@ const PREACT = ['**/components/forms/**', '**/components/shop/**', '**/component
 
 export default defineConfig({
   output: 'server',
+  // The dev toolbar pins a grey pill to the bottom of every page under `astro dev`.
+  devToolbar: { enabled: false },
   // Better Auth owns sessions (D1); don't provision Astro's KV session store.
   session: false,
   // Product/event images are pre-resized in the browser and served from R2,
