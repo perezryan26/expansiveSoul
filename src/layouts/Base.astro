@@ -6,7 +6,7 @@ import BreathBackground from '../components/BreathBackground.astro';
 import Footer from '../components/Footer.astro';
 import Nav from '../components/Nav.astro';
 import { breathKeyframesCss } from '../lib/breath';
-import { BRAND_NAME, SITE_URL } from '../lib/site';
+import { BRAND_NAME, jsonLd, SITE_URL } from '../lib/site';
 
 interface Props {
   title?: string;
@@ -78,7 +78,7 @@ const organization = {
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
-    <script type="application/ld+json" set:html={JSON.stringify(organization)} />
+    <script type="application/ld+json" set:html={jsonLd(organization)} />
     <meta name="theme-color" content="#f7f9fc" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Fragment set:html={`<style>${breathKeyframesCss()}</style>`} />

@@ -14,7 +14,7 @@ import { getDb } from '../../db';
 import { lessonProgress } from '../../db/schema';
 import Base from '../../layouts/Base.astro';
 import { formatMoney } from '../../lib/money';
-import { BRAND_NAME, SITE_URL } from '../../lib/site';
+import { BRAND_NAME, jsonLd, SITE_URL } from '../../lib/site';
 import { getSession } from '../../server/auth';
 import { courseSession, grantCourse } from '../../server/course';
 import { courseWelcome } from '../../server/courseWelcome';
@@ -68,20 +68,24 @@ const continueHref = next
   : null;
 const STATE_LABEL = { done: 'Complete', started: 'In progress', new: 'Not started' } as const;
 
-const price = formatMoney(Number(env.COURSE_PRICE_CENTS));
+// Unset or invalid (an env not configured yet): show no price rather than "$NaN".
+const priceCents = Number(env.COURSE_PRICE_CENTS);
+const price = priceCents > 0 ? formatMoney(priceCents) : null;
 const checkoutError = Astro.url.searchParams.get('checkout') === 'error';
-const jsonLd = {
+const ld = {
   '@context': 'https://schema.org',
   '@type': 'Course',
   name: `${BRAND_NAME} breathwork course`,
   description: LESSONS.map((l) => l.outcome).join(' '),
   provider: { '@type': 'Organization', name: BRAND_NAME, url: SITE_URL },
-  offers: {
-    '@type': 'Offer',
-    category: 'Paid',
-    price: (Number(env.COURSE_PRICE_CENTS) / 100).toFixed(2),
-    priceCurrency: 'USD',
-  },
+  ...(price && {
+    offers: {
+      '@type': 'Offer',
+      category: 'Paid',
+      price: (priceCents / 100).toFixed(2),
+      priceCurrency: 'USD',
+    },
+  }),
   hasCourseInstance: {
     '@type': 'CourseInstance',
     courseMode: 'Online',
@@ -96,7 +100,7 @@ const jsonLd = {
   breath="calm"
   ogImage="/og/course.png"
 >
-  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} slot="head" />
+  <script type="application/ld+json" set:html={jsonLd(ld)} slot="head" />
   {paid ? (
     <section class="section course-home" aria-labelledby="course-title">
       <div
@@ -240,10 +244,12 @@ const jsonLd = {
             <h2 id="enroll-title" class="h2">
               The full course
             </h2>
-            <p class="enroll-price">
-              <span class="h2 tabular">{price}</span>
-              <span class="caption">one time, plus any sales tax</span>
-            </p>
+            {price && (
+              <p class="enroll-price">
+                <span class="h2 tabular">{price}</span>
+                <span class="caption">one time, plus any sales tax</span>
+              </p>
+            )}
             <ul class="enroll-list">
               <li>All three lessons, yours to keep and replay</li>
               <li>Includes {MEMBER_DISCOUNT_PCT}% off the store, forever</li>
