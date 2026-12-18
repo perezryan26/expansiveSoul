@@ -40,7 +40,8 @@ export default function AddToBag({
     void openCart();
   };
   return (
-    <div class="stack" style={{ '--stack': 'var(--s-3)' }}>
+    // A grid gap, not a nested .stack: a stack's own --stack would replace the parent's gap above it.
+    <div style={{ display: 'grid', gap: 'var(--s-3)' }}>
       <div class="buy-row">
         <Stepper value={qty} min={1} max={p.maxQty} label="Quantity" onChange={setQty} />
         <button type="button" class="btn btn-primary btn-lg add-to-bag" onClick={add}>

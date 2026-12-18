@@ -224,9 +224,6 @@
     gap: var(--s-4);
     max-width: var(--text-max);
   }
-  .stack > * + * {
-    margin-top: var(--stack, var(--s-4));
-  }
 
   /* Type */
   .display {
@@ -714,6 +711,16 @@
 }
 
 @layer utilities {
+  /* A stack owns the gaps between its children: in this layer, a component's list reset
+     (`margin: 0`) can't cancel them. Islands are `display: contents`, so their margin is
+     dropped: space the island's content instead. */
+  .stack > * + *,
+  .stack > * + astro-island > :first-child {
+    margin-top: var(--stack, var(--s-4));
+  }
+  .stack > .pull-quote {
+    margin-top: var(--s-8);
+  }
   .visually-hidden {
     position: absolute !important;
     width: 1px;
@@ -796,7 +803,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-2) var(--s-3);
-    min-height: 44px;
   }
   /* Visible on hover/focus with a mouse; always present for keyboard and screen readers. */
   .quicklook-btn {
@@ -806,6 +812,10 @@
     font-size: var(--text-caption);
   }
   @media (hover: hover) {
+    /* Room for the quick-look button, so cards don't jump when it appears. */
+    .product-meta {
+      min-height: 44px;
+    }
     .quicklook-btn {
       opacity: 0;
       transition: opacity var(--dur-1) var(--ease);
@@ -891,6 +901,10 @@
   }
   .details dd {
     margin: var(--s-1) 0 0;
+  }
+  /* Free text: a full row instead of a 140px column. */
+  .details-wide {
+    grid-column: 1 / -1;
   }
   .buy-row {
     display: flex;
