@@ -49,7 +49,7 @@ routes = [{ pattern = "staging.expansivesoul.org", custom_domain = true }]
 
 [env.staging.vars]
 BRAND_NAME = "Expansive Soul"
-PUBLIC_TURNSTILE_SITE_KEY = "TODO-staging-site-key"
+PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAG1Yya1WOvmj7gxj"
 RATE_LIMIT_PER_HOUR = "5"
 DOMAIN = "staging.expansivesoul.org"
 MAILING_ADDRESS = "TODO: mailing address"
@@ -79,7 +79,7 @@ routes = [{ pattern = "expansivesoul.org", custom_domain = true }]
 
 [env.production.vars]
 BRAND_NAME = "Expansive Soul"
-PUBLIC_TURNSTILE_SITE_KEY = "TODO-production-site-key"
+PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAG1Yya1WOvmj7gxj"
 RATE_LIMIT_PER_HOUR = "5"
 DOMAIN = "expansivesoul.org"
 MAILING_ADDRESS = "TODO: mailing address"
