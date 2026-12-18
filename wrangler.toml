@@ -50,14 +50,14 @@ name = "expansive-soul-staging"
 BRAND_NAME = "Expansive Soul"
 PUBLIC_TURNSTILE_SITE_KEY = "TODO-staging-site-key"
 RATE_LIMIT_PER_HOUR = "5"
-DOMAIN = "staging.DOMAIN"
+DOMAIN = "staging.expansivesoul.org"
 MAILING_ADDRESS = "TODO: mailing address"
 REPLY_WINDOW_DAYS = "3"
 
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "expansive-soul-staging"
-database_id = "TODO-staging-d1-id"
+database_id = "9e2d6989-2723-45d5-bf12-31ed3cd6f297"
 migrations_dir = "drizzle"
 
 [[env.staging.r2_buckets]]
@@ -79,7 +79,7 @@ name = "expansive-soul"
 BRAND_NAME = "Expansive Soul"
 PUBLIC_TURNSTILE_SITE_KEY = "TODO-production-site-key"
 RATE_LIMIT_PER_HOUR = "5"
-DOMAIN = "DOMAIN"
+DOMAIN = "expansivesoul.org"
 MAILING_ADDRESS = "TODO: mailing address"
 REPLY_WINDOW_DAYS = "3"
 
