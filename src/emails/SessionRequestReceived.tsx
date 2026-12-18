@@ -16,7 +16,7 @@ export default function SessionRequestReceived(p: SessionRequestReceivedProps) {
     <Layout brand={p.brand} preview={`Thank you, ${p.name}. We’ll reply within ${days}.`}>
       <Text style={s.h1}>Thank you, {p.name}.</Text>
       <Text style={s.p}>
-        TODO: copy. We’ve received your request for a private session and will reply within {days}.
+        We’ve received your request for a private session, and we’ll reply within {days}.
       </Text>
       <Text style={s.muted}>Your message</Text>
       <Text style={s.quote}>{p.message}</Text>

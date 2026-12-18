@@ -15,7 +15,7 @@ export default function NewsletterForm({ siteKey }: { siteKey: string }) {
       <div class="newsletter-done" role="status" style={{ viewTransitionName: 'newsletter' }}>
         <p class="h3">You’re in the loop.</p>
         <p class="muted">
-          TODO: copy. We’ll write when there are new dates. Check your inbox for a welcome note.
+          We’ll write when there are new dates. There’s a welcome note waiting in your inbox.
         </p>
       </div>
     );
