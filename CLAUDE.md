@@ -36,7 +36,7 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 
 ### Gotchas
 
-- `astro build` with `CLOUDFLARE_ENV` writes a flattened `dist/server/wrangler.json` and a `.wrangler/deploy/config.json` redirect. After a build, call `wrangler deploy` and `wrangler d1 …` **without** `--env`.
+- `astro build` with `CLOUDFLARE_ENV` writes a flattened `dist/server/wrangler.json` and a `.wrangler/deploy/config.json` redirect. After a build, call `wrangler deploy` **without** `--env`. `wrangler d1 migrations` ignores that redirect and reads `wrangler.toml`, so it needs `--env <env>` (see the `deploy:*` scripts).
 - Astro sessions are disabled (`session: false`) so the adapter doesn't provision KV. The image service is `compile` (transforms at build only). Don't switch to the Cloudflare Images binding.
 - Unit tests run inside workerd (`@cloudflare/vitest-plugin`, entry stubbed by `test/worker.ts`). Modules that import `cloudflare:workers` work there, and `env.DB` is a real D1 with the `drizzle/` migrations applied. Storage is shared within a file, so `test/setup.ts` empties every table before each test. Test bindings are set in `vitest.config.ts`.
 - `fetch` mocks must return a new `Response` per call (`mockImplementation(async () => Response.json(…))`). A shared one has its body consumed after the first call.
