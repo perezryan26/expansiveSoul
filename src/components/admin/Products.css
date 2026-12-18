@@ -1,0 +1,223 @@
+/* Same layer order as global.css: this file can load first, and the first @layer seen sets the order. */
+@layer tokens, base, components, utilities;
+/* Admin → Products. The editor sheet layout comes from Events.css. */
+@layer components {
+  .pr-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  /* Grid */
+  .pr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pr-skeleton {
+    aspect-ratio: 1 / 1.3;
+    border-radius: var(--radius-card);
+  }
+  .pr-card {
+    display: grid;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pr-card:focus-visible,
+  .pr-link:focus-visible,
+  .pr-add:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .pr-media {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+    color: var(--text-muted);
+  }
+  .pr-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--dur-3) var(--ease);
+  }
+  .pr-card:hover .pr-media img {
+    transform: scale(1.03);
+  }
+  .pr-body {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-4);
+  }
+  .pr-name {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .pr-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+  .pr-meta .pill {
+    margin-left: auto;
+  }
+
+  /* List */
+  .pr-cell-thumb {
+    width: 56px;
+  }
+  .pr-cell-thumb .pr-media {
+    width: 40px;
+    border-radius: 8px;
+  }
+  .table td p {
+    margin: 2px 0 0;
+  }
+  .pr-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pr-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Editor */
+  @media (min-width: 560px) {
+    .pr-numbers {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .pr-fieldset {
+    display: grid;
+    gap: var(--s-3);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .pr-fieldset > legend {
+    padding: 0;
+    margin-bottom: var(--s-3);
+  }
+  .pr-fieldset > p {
+    margin: 0;
+  }
+  .pr-delete {
+    margin-right: auto;
+  }
+  .pr-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pr-thumb {
+    display: grid;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-input);
+    background: var(--surface);
+    cursor: grab;
+  }
+  .pr-thumb > img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: calc(var(--radius-input) - 4px);
+  }
+  .pr-thumb:first-child {
+    border-color: var(--accent);
+  }
+  .pr-thumb-actions {
+    display: flex;
+    justify-content: space-between;
+  }
+  .pr-thumb-actions .btn-icon {
+    width: 36px;
+    min-height: 36px;
+  }
+  @media (pointer: coarse) {
+    .pr-thumb-actions .btn-icon {
+      width: 44px;
+      min-height: 44px;
+    }
+  }
+  .pr-uploading {
+    place-content: center;
+    justify-items: center;
+    gap: var(--s-2);
+    min-height: 148px;
+    cursor: default;
+  }
+  .pr-uploading .caption {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pr-add {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--s-2);
+    width: 100%;
+    height: 100%;
+    min-height: 148px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-input);
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .pr-add:hover {
+    color: var(--text);
+  }
+
+  /* Preview: public Store classes, sized for the preview column. */
+  .pr-preview-card {
+    max-width: 240px;
+  }
+  .editor-preview .product-media {
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+  }
+  .editor-preview .product-media img {
+    transform: none;
+  }
+  .editor-preview .ql-grid {
+    grid-template-columns: 1fr;
+    gap: var(--s-4);
+    padding: var(--s-4);
+    overflow-wrap: anywhere;
+  }
+  .editor-preview .ql-grid .product-media {
+    max-height: 200px;
+    aspect-ratio: 4 / 3;
+  }
+  .editor-preview .ql-grid :is(h3, p, dl) {
+    margin: 0;
+  }
+}

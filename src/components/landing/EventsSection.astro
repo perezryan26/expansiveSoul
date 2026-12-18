@@ -1,0 +1,214 @@
+---
+// 4. How can I try it? Upcoming events (SPEC §6.5), server-rendered.
+import { env } from 'cloudflare:workers';
+import { and, asc, eq, gt } from 'drizzle-orm';
+import { MapPin } from '@lucide/astro';
+import { getDb } from '../../db';
+import { events } from '../../db/schema';
+import { BRAND_NAME, SITE_URL } from '../../lib/site';
+import NewsletterForm from '../forms/NewsletterForm';
+import EmptyState from '../ui/EmptyState.astro';
+
+const now = new Date();
+const upcoming = await getDb(env.DB)
+  .select()
+  .from(events)
+  .where(and(eq(events.status, 'published'), gt(events.endsAt, now)))
+  .orderBy(asc(events.startsAt))
+  .limit(12);
+
+/** Date and time in the event's own timezone. */
+function when(e: (typeof upcoming)[number]) {
+  const day = new Intl.DateTimeFormat('en-US', {
+    timeZone: e.timezone,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(e.startsAt);
+  const time = new Intl.DateTimeFormat('en-US', {
+    timeZone: e.timezone,
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  }).formatRange(e.startsAt, e.endsAt);
+  return { day, time };
+}
+
+const jsonLd = upcoming.map((e) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: e.title,
+  description: e.description,
+  startDate: e.startsAt.toISOString(),
+  endDate: e.endsAt.toISOString(),
+  eventStatus: 'https://schema.org/EventScheduled',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  location: { '@type': 'Place', name: e.venueName, address: `${e.address}, ${e.city}` },
+  ...(e.imageUrl && { image: [e.imageUrl] }),
+  ...(e.linkUrl && { url: e.linkUrl }),
+  organizer: { '@type': 'Organization', name: BRAND_NAME, url: SITE_URL },
+}));
+---
+
+<section id="events" class="section" aria-labelledby="events-title">
+  <div class="container stack" style="--stack: var(--s-12)">
+    <header class="section-head reveal">
+      <p class="eyebrow">Events</p>
+      <h2 id="events-title" class="h2">
+        Breathe together, <span class="serif">in person</span>.
+      </h2>
+      <p class="lead">TODO: copy. Small groups, unhurried pace, all levels welcome.</p>
+    </header>
+
+    {upcoming.length ? (
+      <ul class="events">
+        {upcoming.map((e) => {
+          const { day, time } = when(e);
+          return (
+            <li class="card event reveal">
+              <p class="event-when">
+                <span class="event-day">{day}</span>
+                <span class="caption tabular">{time}</span>
+              </p>
+              <div class="event-body">
+                <h3 class="h3">{e.title}</h3>
+                <p class="muted small event-where">
+                  <MapPin size={15} stroke-width={1.5} aria-hidden="true" />
+                  {e.venueName} · {e.city}
+                </p>
+                <p class="event-desc">{e.description}</p>
+              </div>
+              <div class="event-foot">
+                {e.priceText && <span class="small tabular">{e.priceText}</span>}
+                {e.linkUrl && (
+                  <a
+                    class="btn btn-secondary"
+                    href={e.linkUrl}
+                    target="_blank"
+                    rel="noopener"
+                    data-event-link={e.id}
+                  >
+                    Reserve<span class="visually-hidden">: {e.title} (opens in a new tab)</span>
+                  </a>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <div class="card reveal">
+        <EmptyState
+          title="New dates soon"
+          body="TODO: copy. Join the list below and you’ll hear first."
+        />
+      </div>
+    )}
+
+    <div class="newsletter-wrap reveal">
+      <NewsletterForm client:visible siteKey={env.PUBLIC_TURNSTILE_SITE_KEY} />
+    </div>
+  </div>
+  {jsonLd.map((d) => (
+    <script type="application/ld+json" set:html={JSON.stringify(d)} />
+  ))}
+</section>
+
+<script>
+  import { track } from '../../lib/analytics';
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('[data-event-link]');
+    if (a) track('event_link_click', { event_id: a.dataset.eventLink ?? '' });
+  });
+</script>
+
+<style>
+  .events {
+    list-style: none;
+    margin-inline: 0;
+    margin-bottom: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-4);
+  }
+  .event {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr auto;
+    gap: var(--s-6);
+    align-items: start;
+    padding: var(--s-6) var(--s-8);
+  }
+  .event-when {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .event-day {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .event-body {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .event-where {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .event-desc {
+    max-width: 56ch;
+  }
+  .event-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    align-self: center;
+  }
+  @media (max-width: 720px) {
+    .event {
+      grid-template-columns: 1fr;
+      gap: var(--s-3);
+      padding: var(--s-6);
+    }
+    .event-foot {
+      justify-content: space-between;
+      align-self: stretch;
+    }
+  }
+
+  .newsletter-wrap {
+    padding-top: var(--s-8);
+    border-top: 1px solid var(--border);
+  }
+  .newsletter-wrap :global(.newsletter),
+  .newsletter-wrap :global(.newsletter-done) {
+    display: grid;
+    gap: var(--s-2);
+    max-width: 560px;
+  }
+  .newsletter-wrap :global(.newsletter-label) {
+    font-size: var(--text-h3);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .newsletter-wrap :global(.newsletter-row) {
+    display: flex;
+    gap: var(--s-2);
+    margin-top: var(--s-2);
+  }
+  .newsletter-wrap :global(.newsletter-row .input) {
+    flex: 1;
+    min-width: 0;
+  }
+  .newsletter-wrap :global(.newsletter-row .btn) {
+    min-height: 48px;
+  }
+  @media (max-width: 520px) {
+    .newsletter-wrap :global(.newsletter-row) {
+      flex-direction: column;
+    }
+  }
+  .newsletter-wrap :global(.turnstile:empty) {
+    display: none;
+  }
+</style>

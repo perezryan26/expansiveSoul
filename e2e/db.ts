@@ -1,0 +1,112 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { createHmac, createPrivateKey, createSign } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+/** Query the local D1 that `wrangler dev` is serving (test helper). */
+export function query<T = Record<string, unknown>>(sql: string): T[] {
+  const out = execFileSync(
+    'pnpm',
+    ['exec', 'wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', sql],
+    {
+      env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' },
+      encoding: 'utf8',
+    },
+  );
+  return JSON.parse(out)[0].results as T[];
+}
+
+/** Cloudflare's dummy token, accepted by the test secret key. */
+export const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+
+/** Sign in through the real pipeline: request a magic link, then open it. */
+export async function signIn(
+  page: import('@playwright/test').Page,
+  email: string,
+  next = '/account',
+) {
+  const res = await page.request.post('/api/signin', {
+    data: { email, next, turnstileToken: DUMMY_TOKEN },
+  });
+  if (!res.ok()) throw new Error(`signin ${res.status()}`);
+  await page.goto(magicLinkPath(email, next));
+}
+
+/** The verify URL from the latest magic link sent to `email` (as in the email). */
+export function magicLinkPath(email: string, next = '/account') {
+  const [row] = query<{ id: string }>(
+    `SELECT identifier id FROM verification WHERE value LIKE '%"${email}"%' ORDER BY created_at DESC LIMIT 1`,
+  );
+  const token = row!.id.replace(/^magic-link:/, '');
+  return `/api/auth/magic-link/verify?token=${token}&callbackURL=${encodeURIComponent(next)}&errorCallbackURL=%2Fsignin`;
+}
+
+/** Wait for hydration and finite transitions (e.g. a button fading in) before axe looks. */
+export async function settled(page: import('@playwright/test').Page) {
+  // Not networkidle: Turnstile keeps a request open.
+  await page.waitForFunction(
+    () => !document.querySelector('astro-island[ssr]:is([client="load"], [client="idle"])'),
+  );
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+export const unique = (tag: string) =>
+  `e2e-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+
+export const userId = (email: string) =>
+  query<{ id: string }>(`SELECT id FROM user WHERE email = '${email}'`)[0]?.id ?? '';
+
+/** Post a Stripe event signed with the local STRIPE_WEBHOOK_SECRET (or with `headers`). */
+const secret = /^STRIPE_WEBHOOK_SECRET=(.*)$/m.exec(readFileSync('.dev.vars', 'utf8'))?.[1] ?? '';
+export function sendStripeEvent(page: Page, event: object, headers?: Record<string, string>) {
+  const data = JSON.stringify(event);
+  const t = Math.floor(Date.now() / 1000);
+  const v1 = createHmac('sha256', secret).update(`${t}.${data}`).digest('hex');
+  return page.request.post('/api/stripe/webhook', {
+    data,
+    headers: headers ?? {
+      'stripe-signature': `t=${t},v1=${v1}`,
+      'content-type': 'application/json',
+    },
+  });
+}
+
+/** axe: zero serious/critical issues (SPEC §15). */
+export async function expectAccessible(page: Page) {
+  await settled(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+}
+
+/** A Cloudflare Access JWT signed with the e2e test key (see playwright.config.ts). */
+const accessKey = JSON.parse(readFileSync('e2e/access-key.json', 'utf8')) as {
+  private: import('node:crypto').JsonWebKey;
+};
+export function accessJwt(claims: Record<string, unknown> = {}) {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: 'RS256', kid: 'e2e', typ: 'JWT' })}.${b64({
+    aud: ['e2e-aud'],
+    iss: 'https://e2e.cloudflareaccess.com',
+    email: 'admin@example.com',
+    iat: now,
+    exp: now + 600,
+    ...claims,
+  })}`;
+  const sig = createSign('RSA-SHA256')
+    .update(body)
+    .sign(createPrivateKey({ key: accessKey.private, format: 'jwk' }));
+  return `${body}.${sig.toString('base64url')}`;
+}
+export const adminHeaders = () => ({ 'cf-access-jwt-assertion': accessJwt() });

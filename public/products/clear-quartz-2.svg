@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+<defs>
+<radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#f7f5fb"/><stop offset="1" stop-color="#e7e3ee"/></radialGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd9e6"/></linearGradient>
+<radialGradient id="sh" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="800" height="800" fill="url(#bg)"/>
+<ellipse cx="400" cy="610" rx="230" ry="40" fill="url(#sh)"/>
+<g transform="rotate(-24 400 400)">
+<polygon points="400,170 540,300 510,560 290,560 260,300" fill="url(#s)"/>
+<polygon points="400,170 540,300 400,330 260,300" fill="#fff" fill-opacity=".28"/>
+<polygon points="400,330 510,560 290,560" fill="#fff" fill-opacity=".08"/>
+</g>
+<text x="400" y="740" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" fill="#6b6680" letter-spacing="2">PLACEHOLDER</text>
+</svg>

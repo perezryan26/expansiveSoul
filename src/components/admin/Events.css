@@ -1,0 +1,245 @@
+/* Same layer order as global.css: this file can load first, and the first @layer seen sets the order. */
+@layer tokens, base, components, utilities;
+/* Admin → Events. Also holds the wide editor sheet layout (form + live preview) that
+   Products imports too. */
+@layer components {
+  /* Editor sheet: ~900px, form and preview side by side; stacked on mobile. */
+  @media (min-width: 768px) {
+    .sheet.editor-sheet {
+      width: min(100% - 2 * var(--gutter), 940px);
+      max-height: min(90dvh, 920px);
+    }
+  }
+  .editor {
+    display: grid;
+    gap: var(--s-8);
+  }
+  @media (min-width: 860px) {
+    .editor {
+      grid-template-columns: minmax(0, 1fr) 360px;
+      align-items: start;
+    }
+    .editor-preview {
+      position: sticky;
+      top: 0;
+    }
+  }
+  .editor-preview {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-5);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+  }
+  .editor-preview > p {
+    margin: 0;
+  }
+  .form-row {
+    display: grid;
+    gap: var(--s-5) var(--s-4);
+  }
+  @media (min-width: 560px) {
+    .form-row {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .field-label {
+    font-size: var(--text-caption);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--text-muted);
+  }
+  .field .caption {
+    margin: 0;
+  }
+  .editor .sheet-actions {
+    padding-top: var(--s-2);
+  }
+
+  /* Switch: a checkbox with role="switch". */
+  .switch {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .switch input {
+    appearance: none;
+    position: relative;
+    width: 40px;
+    height: 24px;
+    margin: 0;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--text) 18%, transparent);
+    cursor: pointer;
+  }
+  .switch input::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: var(--shadow-1);
+    transition: transform var(--dur-1) var(--ease);
+  }
+  .switch input:checked {
+    background: var(--accent-ink);
+  }
+  [data-theme='dark'] .switch input:checked {
+    background: var(--accent);
+  }
+  .switch input:checked::before {
+    transform: translateX(16px);
+  }
+  .switch input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Lists */
+  .ev-groups {
+    display: grid;
+    gap: var(--s-8);
+  }
+  .ev-group {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .ev-group-title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    margin: 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .ev-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow: hidden;
+  }
+  .ev-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-4) var(--s-5);
+  }
+  .ev-row + .ev-row {
+    border-top: 1px solid var(--border);
+  }
+  .ev-tile {
+    display: grid;
+    justify-items: center;
+    width: 52px;
+    padding: 6px 0;
+    border-radius: var(--radius-input);
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+  }
+  .ev-tile-date {
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .ev-main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ev-main p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ev-title {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .ev-actions {
+    display: flex;
+    align-items: center;
+  }
+  .ev-delete {
+    color: var(--danger);
+  }
+  @media (max-width: 767px) {
+    .ev-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      padding: var(--s-4);
+    }
+    .ev-actions {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+      margin-top: calc(-1 * var(--s-2));
+    }
+  }
+
+  /* Editor bits */
+  .ev-zone {
+    width: 100%;
+    min-height: 48px;
+  }
+  .ev-image {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .ev-image img {
+    width: 96px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-input);
+  }
+
+  /* Preview: the landing event card at its narrow (single-column) layout. */
+  .ev-card {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-6);
+  }
+  .ev-card p,
+  .ev-card h3 {
+    margin: 0;
+  }
+  .ev-card-when {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .ev-card-day {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .ev-card-body {
+    display: grid;
+    gap: var(--s-2);
+    overflow-wrap: anywhere;
+  }
+  .ev-card-where {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ev-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+  .ev-card-foot .btn {
+    pointer-events: none;
+  }
+}

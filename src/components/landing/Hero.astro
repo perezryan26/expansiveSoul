@@ -1,0 +1,210 @@
+---
+// 1. What is this? Experience before explanation (SPEC §4, §6).
+---
+
+<section class="hero" data-state="idle" aria-labelledby="hero-title">
+  <div class="container hero-copy">
+    <h1 id="hero-title" class="display">
+      TODO: copy. Come back to your <span class="serif">breath</span>.
+    </h1>
+    <p class="lead">TODO: copy. Breathwork for everyday life: simple, guided, and gentle.</p>
+    <div class="hero-actions">
+      <button type="button" class="btn btn-primary btn-lg glow" data-one-breath>
+        Take one breath with us
+      </button>
+      <a class="btn btn-secondary btn-lg hero-cta" href="/course">
+        Explore the course
+      </a>
+    </div>
+    <p class="caption hero-note">
+      Gentle and optional. Stop if you feel unwell.{' '}
+      <a class="link" href="/legal/health">
+        Health note
+      </a>
+    </p>
+  </div>
+
+  <div class="guide" aria-hidden="true">
+    <svg class="guide-ring" viewBox="0 0 120 120" width="120" height="120">
+      <circle class="ring-track" cx="60" cy="60" r="58"></circle>
+      <circle
+        class="ring-value"
+        cx="60"
+        cy="60"
+        r="58"
+        pathLength="1"
+        stroke-dasharray="1"
+        stroke-dashoffset="1"
+      ></circle>
+    </svg>
+  </div>
+  <!-- Cues are spoken politely and shown large in the centre. -->
+  <p class="cue h2" aria-live="polite" data-cue></p>
+</section>
+
+<script>
+  import {
+    GUIDE_BLEND_MS,
+    GUIDED,
+    breathAt,
+    onFrame,
+    periodOf,
+    prefersReducedMotion,
+    startGuided,
+  } from '../../lib/breath';
+  import { track } from '../../lib/analytics';
+
+  const hero = document.querySelector('.hero') as HTMLElement;
+  const button = hero.querySelector('[data-one-breath]') as HTMLButtonElement;
+  const cue = hero.querySelector('[data-cue]') as HTMLElement;
+  const ring = hero.querySelector('.ring-value') as SVGCircleElement;
+  const CUES = {
+    inhale: 'Breathe in…',
+    holdTop: 'Hold…',
+    exhale: 'Let it go…',
+    holdBottom: '',
+  } as const;
+  const P = GUIDED;
+  const total = periodOf(P);
+
+  const setCue = (text: string) => {
+    if (cue.textContent !== text) cue.textContent = text;
+  };
+
+  function finish() {
+    hero.dataset.state = 'done';
+    setCue('');
+    button.textContent = 'Breathe again';
+    // Hand focus back to the button so keyboard users keep their place.
+    button.focus({ preventScroll: true });
+  }
+
+  button.addEventListener('click', () => {
+    if (hero.dataset.state === 'breathing') return;
+    track('breath_start');
+    hero.dataset.state = 'breathing';
+
+    if (prefersReducedMotion()) {
+      // Text cues only: no ring, background untouched.
+      const steps: [number, string][] = [
+        [0, CUES.inhale],
+        [P.inhaleMs, CUES.holdTop],
+        [P.inhaleMs + P.holdTopMs, CUES.exhale],
+      ];
+      for (const [at, text] of steps) setTimeout(() => setCue(text), at);
+      setTimeout(finish, total);
+      return;
+    }
+
+    // Let the background settle into the guided cycle before the first cue.
+    const start = startGuided(P);
+    const stop = onFrame((now) => {
+      const t = now - start;
+      if (t >= total) {
+        stop();
+        ring.style.strokeDashoffset = '0';
+        setTimeout(finish, GUIDE_BLEND_MS / 2);
+        return;
+      }
+      ring.style.strokeDashoffset = String(1 - t / total);
+      setCue(CUES[breathAt(t, P).phase]);
+    });
+  });
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: calc(100svh - var(--nav-h));
+    padding-block: var(--s-16);
+    text-align: center;
+  }
+  .hero-copy {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-6);
+    max-width: 860px;
+    transition:
+      opacity var(--dur-3) var(--ease),
+      transform var(--dur-3) var(--ease);
+  }
+  .hero-copy .lead {
+    max-width: 34ch;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s-3);
+    margin-top: var(--s-2);
+  }
+  .hero-note {
+    max-width: 40ch;
+  }
+
+  .guide,
+  .cue {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-3) var(--ease);
+  }
+  .guide-ring {
+    width: min(56vmin, 420px);
+    height: auto;
+    transform: rotate(-90deg);
+    overflow: visible;
+  }
+  /* Stroke widths are in viewBox units (120 → ~420px). */
+  .guide-ring circle {
+    fill: none;
+    stroke-width: 0.3;
+  }
+  .guide-ring .ring-track {
+    stroke: var(--border-strong);
+  }
+  .guide-ring .ring-value {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-width: 0.5;
+  }
+  .cue {
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  /* Breathing: the copy steps back, the ring and cue come forward. */
+  .hero[data-state='breathing'] .hero-copy {
+    opacity: 0;
+    transform: scale(0.98);
+    pointer-events: none;
+  }
+  .hero[data-state='breathing'] .guide,
+  .hero[data-state='breathing'] .cue {
+    opacity: 1;
+  }
+
+  /* Reduced motion: text cues only. */
+  @media (prefers-reduced-motion: reduce) {
+    .guide {
+      display: none;
+    }
+  }
+
+  /* Afterwards the CTA fades up and leads. */
+  .hero[data-state='done'] .hero-cta {
+    animation: fade-up var(--dur-3) var(--ease) both;
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+</style>

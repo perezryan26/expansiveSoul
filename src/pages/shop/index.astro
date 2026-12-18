@@ -1,0 +1,58 @@
+---
+// Product grid (SPEC §7.1). Cached 60 s (anonymous); member prices load after paint.
+import { env } from 'cloudflare:workers';
+import ShopGrid from '../../components/shop/ShopGrid';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import { MEMBER_DISCOUNT_PCT } from '../../config';
+import { getDb } from '../../db';
+import Base from '../../layouts/Base.astro';
+import { activeProducts, toShopProduct } from '../../server/products';
+
+const items = (await activeProducts(getDb(env.DB))).map(toShopProduct);
+---
+
+<Base
+  title="Shop"
+  description="TODO: copy. A few natural crystals, chosen by hand."
+  breath="calm"
+  ogImage="/og/shop.png"
+>
+  <section class="section shop" aria-labelledby="shop-title">
+    <div class="container stack" style="--stack: var(--s-12)">
+      <header class="section-head">
+        <p class="eyebrow">Shop</p>
+        <h1 id="shop-title" class="h1">
+          TODO: copy. Small things to hold.
+        </h1>
+        <p class="lead">
+          TODO: copy. A few natural crystals, described by where they come from and how they look.
+        </p>
+        <p class="caption member-note" data-member-note>
+          Course members save {MEMBER_DISCOUNT_PCT}%. Shipping is flat and US only.
+        </p>
+      </header>
+      {items.length ? (
+        <ShopGrid client:idle products={items} />
+      ) : (
+        <EmptyState title="New pieces soon" body="TODO: copy. We’re choosing the next few.">
+          <a class="btn btn-secondary" href="/#events">
+            See upcoming events
+          </a>
+        </EmptyState>
+      )}
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { track } from '../../lib/analytics';
+  import { me } from '../../lib/me';
+
+  track('shop_view');
+  // Members already save: say only the shipping part. Same line height, no shift.
+  me().then(({ isPaid }) => {
+    const note = document.querySelector('[data-member-note]');
+    if (isPaid && note)
+      note.textContent = 'Your member price is applied. Shipping is flat and US only.';
+  });
+</script>

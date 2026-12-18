@@ -1,0 +1,297 @@
+---
+// /course (SPEC §8.2): honest preview for visitors and free users; course home for paid.
+// Never cached. Also the Stripe return: a paid session for this user grants access here
+// if the webhook hasn't yet (same unique row, so it's granted and welcomed once).
+import { env, waitUntil } from 'cloudflare:workers';
+import { ArrowRight, Check, Play } from '@lucide/astro';
+import { desc, eq } from 'drizzle-orm';
+import VideoBlock from '../../components/course/VideoBlock';
+import LockBadge from '../../components/ui/LockBadge';
+import ProgressRing from '../../components/ui/ProgressRing';
+import { LESSONS } from '../../content/course/lessons';
+import { MEMBER_DISCOUNT_PCT } from '../../config';
+import { getDb } from '../../db';
+import { lessonProgress } from '../../db/schema';
+import Base from '../../layouts/Base.astro';
+import { formatMoney } from '../../lib/money';
+import { BRAND_NAME, SITE_URL } from '../../lib/site';
+import { getSession } from '../../server/auth';
+import { courseSession, grantCourse } from '../../server/course';
+import { courseWelcome } from '../../server/courseWelcome';
+import { isPaid } from '../../server/entitlements';
+import { errorFields, log } from '../../server/log';
+import { stripe } from '../../server/stripe';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const db = getDb(env.DB);
+const session = await getSession(Astro.request);
+let paid = session ? await isPaid(db, session.user.id) : false;
+
+const returned = Astro.url.searchParams.get('session_id') ?? '';
+let joined = false;
+if (session && /^cs_[A-Za-z0-9_]{1,200}$/.test(returned)) {
+  if (!paid) {
+    try {
+      const c = courseSession(await stripe().checkout.sessions.retrieve(returned));
+      if (c && c.userId === session.user.id) {
+        const granted = await grantCourse(db, c);
+        if (granted.length) waitUntil(courseWelcome(db, session.user.email, session.user.id));
+        paid = true;
+      }
+    } catch (e) {
+      log('warn', 'course.return_lookup_failed', { route: 'course', ...errorFields(e) });
+    }
+  }
+  joined = paid;
+}
+
+const progress =
+  paid && session
+    ? await db
+        .select()
+        .from(lessonProgress)
+        .where(eq(lessonProgress.userId, session.user.id))
+        .orderBy(desc(lessonProgress.updatedAt))
+    : [];
+const stateOf = (id: string) => {
+  const p = progress.find((r) => r.lessonId === id);
+  return p?.completedAt ? 'done' : p ? 'started' : 'new';
+};
+const done = LESSONS.filter((l) => stateOf(l.id) === 'done').length;
+// Continue: the most recent unfinished lesson, else the first not started (lesson 1 first).
+const recent = progress.find((r) => !r.completedAt);
+const next = recent
+  ? LESSONS.find((l) => l.id === recent.lessonId)
+  : LESSONS.find((l) => stateOf(l.id) === 'new');
+const continueHref = next
+  ? `/course/${next.slug}${recent?.lastBlock ? `#block-${recent.lastBlock}` : ''}`
+  : null;
+const STATE_LABEL = { done: 'Complete', started: 'In progress', new: 'Not started' } as const;
+
+const price = formatMoney(Number(env.COURSE_PRICE_CENTS));
+const checkoutError = Astro.url.searchParams.get('checkout') === 'error';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Course',
+  name: `${BRAND_NAME} breathwork course`,
+  description: LESSONS.map((l) => l.outcome).join(' '),
+  provider: { '@type': 'Organization', name: BRAND_NAME, url: SITE_URL },
+  offers: {
+    '@type': 'Offer',
+    category: 'Paid',
+    price: (Number(env.COURSE_PRICE_CENTS) / 100).toFixed(2),
+    priceCurrency: 'USD',
+  },
+  hasCourseInstance: {
+    '@type': 'CourseInstance',
+    courseMode: 'Online',
+    courseWorkload: `PT${LESSONS.reduce((m, l) => m + l.durationMin, 0)}M`,
+  },
+};
+---
+
+<Base
+  title="Course"
+  description="TODO: copy. Three short, gentle lessons in breathwork. Start with a free intro."
+  breath="calm"
+  ogImage="/og/course.png"
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} slot="head" />
+  {paid ? (
+    <section class="section course-home" aria-labelledby="course-title">
+      <div
+        class="container stack"
+        style="--stack: var(--s-12)"
+        data-joined={joined ? returned : ''}
+      >
+        <header class="course-home-head">
+          <ProgressRing
+            value={done / LESSONS.length}
+            size={88}
+            stroke={4}
+            label="Course progress"
+          />
+          <div class="stack" style="--stack: var(--s-2)">
+            <p class="eyebrow">
+              {done} of {LESSONS.length} lessons complete
+            </p>
+            <h1 id="course-title" class="h2">
+              {joined ? (
+                <>
+                  Welcome in.<span class="serif"> Take your time.</span>
+                </>
+              ) : done === LESSONS.length ? (
+                'You’ve finished the course.'
+              ) : (
+                'Your course'
+              )}
+            </h1>
+            {continueHref && next && (
+              <p>
+                <a class="btn btn-primary btn-lg" href={continueHref}>
+                  {recent
+                    ? 'Continue where you left off'
+                    : `Start lesson ${LESSONS.indexOf(next) + 1}`}
+                  <ArrowRight size={18} stroke-width={1.5} aria-hidden="true" />
+                </a>
+              </p>
+            )}
+          </div>
+        </header>
+
+        <ol class="lesson-path" aria-label="Lessons">
+          {LESSONS.map((l, i) => {
+            const s = stateOf(l.id);
+            return (
+              <li class="lesson-node" data-state={s}>
+                <span class="node-dot" aria-hidden="true">
+                  {s === 'done' ? <Check size={16} stroke-width={2} /> : i + 1}
+                </span>
+                <a class="card lesson-card" href={`/course/${l.slug}`}>
+                  <span class="caption">
+                    Lesson {i + 1} · {l.durationMin} min · {STATE_LABEL[s]}
+                    {i === 0 && s === 'new' && ' · Start here'}
+                  </span>
+                  <span class="h3">{l.title}</span>
+                  <span class="muted">{l.outcome}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+        <p class="caption">
+          After lesson 1, go in any order. Your membership includes {MEMBER_DISCOUNT_PCT}% off in
+          the{' '}
+          <a class="link" href="/shop">
+            shop
+          </a>
+          , always.
+        </p>
+      </div>
+    </section>
+  ) : (
+    <>
+      <section class="section course-hero" aria-labelledby="course-title">
+        <div class="container course-hero-grid">
+          <div class="stack" style="--stack: var(--s-5)">
+            <p class="eyebrow">The course</p>
+            <h1 id="course-title" class="display">
+              TODO: copy. Three lessons to <span class="serif">breathe</span> with.
+            </h1>
+            <p class="lead">
+              TODO: copy. Short, gentle, guided. Many people find a few minutes of slow breathing a
+              welcome pause in the day.
+            </p>
+            <p class="hero-links">
+              <a class="btn btn-primary btn-lg" href={`/course/${LESSONS[0]?.slug}`}>
+                <Play size={18} stroke-width={1.5} aria-hidden="true" />
+                Try the free intro
+              </a>
+              <a class="btn btn-secondary btn-lg" href="#enroll">
+                See the price
+              </a>
+            </p>
+          </div>
+          <VideoBlock client:visible block="trailer" title="Course trailer" />
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="learn-title">
+        <div class="container stack" style="--stack: var(--s-8)">
+          <h2 id="learn-title" class="h2">
+            What you’ll learn
+          </h2>
+          <ol class="lesson-cards">
+            {LESSONS.map((l, i) => {
+              const open = l.blocks.some((b) => b.preview);
+              return (
+                <li
+                  id={`lesson-${l.slug}`}
+                  class:list={['card', 'preview-card', { locked: !open }]}
+                >
+                  <div class="preview-card-head">
+                    <span class="caption">
+                      Lesson {i + 1} · {l.durationMin} min
+                    </span>
+                    {open ? <span class="badge">Free intro</span> : <LockBadge />}
+                  </div>
+                  <h3 class="h3">{l.title}</h3>
+                  <p class="muted">{l.outcome}</p>
+                  <ul class="outline caption" aria-label={`Lesson ${i + 1} outline`}>
+                    {l.outline.map((o) => (
+                      <li>{o}</li>
+                    ))}
+                  </ul>
+                  {open && (
+                    <a class="link" href={`/course/${l.slug}`}>
+                      Start the intro
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <section class="section enroll" id="enroll" aria-labelledby="enroll-title">
+        <div class="container">
+          <div class="card enroll-card stack" style="--stack: var(--s-5)">
+            <h2 id="enroll-title" class="h2">
+              The full course
+            </h2>
+            <p class="enroll-price">
+              <span class="h2 tabular">{price}</span>
+              <span class="caption">one time, plus any sales tax</span>
+            </p>
+            <ul class="enroll-list">
+              <li>All three lessons, yours to keep and replay</li>
+              <li>Includes {MEMBER_DISCOUNT_PCT}% off the store, forever</li>
+            </ul>
+            {checkoutError && (
+              <p class="field-error" role="alert">
+                We couldn’t open checkout just now. Please try again in a moment.
+              </p>
+            )}
+            {session ? (
+              <form method="post" action="/api/checkout/course" data-course-checkout>
+                <button class="btn btn-primary btn-lg glow" type="submit">
+                  Get the course
+                </button>
+              </form>
+            ) : (
+              <>
+                <p>
+                  <a class="btn btn-primary btn-lg glow" href="/signin?next=/course%23enroll">
+                    Sign in to get the course
+                  </a>
+                </p>
+                <p class="caption">An account keeps your progress in one place.</p>
+              </>
+            )}
+            <p class="caption">
+              Secure checkout by Stripe. Gentle and optional practices;{' '}
+              <a class="link" href="/legal/health">
+                read the health note
+              </a>
+              .
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
+  )}
+</Base>
+
+<script>
+  import { track } from '../../lib/analytics';
+  const joined = document.querySelector<HTMLElement>('[data-joined]')?.dataset.joined;
+  if (joined && sessionStorage.getItem('es.course_purchased') !== joined) {
+    sessionStorage.setItem('es.course_purchased', joined);
+    track('course_purchase');
+  }
+  if (document.getElementById('enroll')) track('course_preview_view');
+  document
+    .querySelector('[data-course-checkout]')
+    ?.addEventListener('submit', () => track('course_checkout_start'));
+</script>

@@ -1,0 +1,238 @@
+---
+// Lesson page (SPEC §8.3). Gated on the server: non-paid users get preview blocks only,
+// and lessons without a preview redirect to their locked card on /course. Never cached.
+import { env } from 'cloudflare:workers';
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import { and, eq } from 'drizzle-orm';
+import BreathPacer from '../../components/course/BreathPacer';
+import Check from '../../components/course/Check';
+import Reflection from '../../components/course/Reflection';
+import VideoBlock from '../../components/course/VideoBlock';
+import LockBadge from '../../components/ui/LockBadge';
+import { LESSONS, lessonBySlug } from '../../content/course/lessons';
+import { getDb } from '../../db';
+import { healthAck, lessonProgress, lessonResponses } from '../../db/schema';
+import Base from '../../layouts/Base.astro';
+import { getSession } from '../../server/auth';
+import { hasPreview, visibleBlocks } from '../../server/course';
+import { isPaid } from '../../server/entitlements';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const lesson = lessonBySlug(Astro.params.lesson ?? '');
+if (!lesson) {
+  const page = await env.ASSETS.fetch(new URL('/404.html', Astro.url));
+  return new Response(page.body, {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+const db = getDb(env.DB);
+const session = await getSession(Astro.request);
+const userId = session?.user.id;
+const paid = userId ? await isPaid(db, userId) : false;
+if (!paid && !hasPreview(lesson)) return Astro.redirect(`/course#lesson-${lesson.slug}`);
+
+const blocks = visibleBlocks(lesson, paid);
+const [progress, responses, ack] =
+  paid && userId
+    ? await Promise.all([
+        db
+          .select()
+          .from(lessonProgress)
+          .where(and(eq(lessonProgress.userId, userId), eq(lessonProgress.lessonId, lesson.id)))
+          .get(),
+        db
+          .select()
+          .from(lessonResponses)
+          .where(and(eq(lessonResponses.userId, userId), eq(lessonResponses.lessonId, lesson.id))),
+        db.select().from(healthAck).where(eq(healthAck.userId, userId)).get(),
+      ])
+    : [undefined, [], undefined];
+const saved = (blockId: string) => responses.find((r) => r.blockId === blockId)?.response;
+const reflectionText = (id: string) => (saved(id) as { text?: string } | undefined)?.text ?? '';
+const checkAnswers = (id: string) =>
+  (saved(id) as { answers?: (number | null)[] } | undefined)?.answers ?? [];
+const mainVideo = lesson.blocks.find((b) => b.type === 'video')?.id;
+
+const index = LESSONS.indexOf(lesson);
+const nextLesson = LESSONS[index + 1];
+const locked = lesson.blocks.length - blocks.length;
+---
+
+<Base
+  title={lesson.title}
+  description={lesson.outcome}
+  breath="calm"
+  ogImage="/og/course.png"
+  noindex={paid}
+  ogType="article"
+>
+  <div class="lesson-progress" aria-hidden="true">
+    <span data-progress-bar></span>
+  </div>
+  <article
+    class="lesson container"
+    data-lesson={lesson.id}
+    data-paid={paid ? '1' : ''}
+    data-completed={progress?.completedAt ? '1' : ''}
+  >
+    <header class="lesson-head stack" style="--stack: var(--s-3)">
+      <a class="link lesson-back" href="/course">
+        <ArrowLeft size={16} stroke-width={1.5} aria-hidden="true" />
+        Course
+      </a>
+      <p class="eyebrow">
+        Lesson {index + 1} · {lesson.durationMin} min
+      </p>
+      <h1 class="h2">{lesson.title}</h1>
+      <p class="lead">{lesson.outcome}</p>
+    </header>
+
+    {blocks.map((b) => (
+      <section class="block" id={`block-${b.id}`} data-block={b.id}>
+        {b.type === 'video' && (
+          <VideoBlock
+            client:visible={{ rootMargin: '400px' }}
+            block={b.id}
+            title={b.title}
+            lessonId={paid && b.id === mainVideo ? lesson.id : undefined}
+            resumeAt={b.id === mainVideo ? (progress?.videoPositionS ?? 0) : 0}
+          />
+        )}
+        {b.type === 'text' && (
+          <div class="stack prose">
+            {b.body.map((p) => (
+              <p>{p}</p>
+            ))}
+            {b.quote && <blockquote class="pull-quote serif">{b.quote}</blockquote>}
+          </div>
+        )}
+        {b.type === 'breath' && (
+          <BreathPacer
+            client:visible
+            title={b.title}
+            pattern={b.pattern}
+            rounds={b.rounds}
+            acked={!!ack}
+          />
+        )}
+        {b.type === 'reflection' && (
+          <Reflection
+            client:visible
+            blockId={b.id}
+            prompt={b.prompt}
+            initial={reflectionText(b.id)}
+          />
+        )}
+        {b.type === 'check' && (
+          <Check
+            client:visible
+            blockId={b.id}
+            questions={b.questions}
+            initial={checkAnswers(b.id)}
+          />
+        )}
+        {b.type === 'takeaway' && (
+          <div class="card takeaway stack" style="--stack: var(--s-3)">
+            <h2 class="eyebrow">Take with you</h2>
+            <ul>
+              {b.points.map((p) => (
+                <li class="h3">{p}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    ))}
+
+    {paid ? (
+      <section class="lesson-end" data-lesson-end aria-labelledby="end-title">
+        <span class="end-glow" aria-hidden="true" />
+        <h2 id="end-title" class="h2 serif">
+          Lesson complete.
+        </h2>
+        <p class="lead">TODO: copy. Notice how you feel. There’s no rush to move on.</p>
+        <p class="end-links">
+          {nextLesson && (
+            <a class="btn btn-primary" href={`/course/${nextLesson.slug}`}>
+              Next lesson
+              <ArrowRight size={18} stroke-width={1.5} aria-hidden="true" />
+            </a>
+          )}
+          <a class:list={['btn', nextLesson ? 'btn-secondary' : 'btn-primary']} href="/course">
+            Return to course
+          </a>
+        </p>
+      </section>
+    ) : (
+      <section
+        class="card lesson-locked stack"
+        style="--stack: var(--s-4)"
+        aria-labelledby="locked-title"
+      >
+        <LockBadge />
+        <h2 id="locked-title" class="h3">
+          The rest of this lesson is for members
+        </h2>
+        <p class="muted">
+          {locked} more {locked === 1 ? 'part' : 'parts'} with the full course. The whole lesson:
+        </p>
+        <ul class="outline caption">
+          {lesson.outline.map((o) => (
+            <li>{o}</li>
+          ))}
+        </ul>
+        <p>
+          <a class="btn btn-primary" href="/course#enroll">
+            See the full course
+          </a>
+        </p>
+      </section>
+    )}
+  </article>
+</Base>
+
+<script>
+  import { track } from '../../lib/analytics';
+  import { saveProgress } from '../../lib/course';
+
+  const article = document.querySelector<HTMLElement>('[data-lesson]');
+  const bar = document.querySelector<HTMLElement>('[data-progress-bar]');
+  if (article && bar) {
+    const lessonId = article.dataset.lesson ?? '';
+    const paid = !!article.dataset.paid;
+    const blocks = [...article.querySelectorAll<HTMLElement>('[data-block]')];
+    let furthest = -1;
+    track('lesson_start', { lesson: lessonId });
+
+    // Progress bar shows the furthest block reached; paid users' position autosaves.
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const i = blocks.indexOf(e.target as HTMLElement);
+          if (!e.isIntersecting || i <= furthest) continue;
+          furthest = i;
+          bar.style.transform = `scaleX(${(i + 1) / blocks.length})`;
+          if (paid) saveProgress(lessonId, { lastBlock: blocks[i]?.dataset.block });
+        }
+      },
+      { rootMargin: '0px 0px -40% 0px' },
+    );
+    for (const b of blocks) io.observe(b);
+
+    // The end: a calm completion moment (SPEC §4 peak-end), saved once.
+    const end = article.querySelector('[data-lesson-end]');
+    if (end) {
+      const done = new IntersectionObserver(([e]) => {
+        if (!e?.isIntersecting) return;
+        done.disconnect();
+        end.classList.add('is-complete');
+        if (!article.dataset.completed) {
+          saveProgress(lessonId, { completed: true });
+          track('lesson_complete', { lesson: lessonId });
+        }
+      });
+      done.observe(end);
+    }
+  }
+</script>

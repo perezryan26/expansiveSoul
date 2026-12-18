@@ -1,0 +1,239 @@
+---
+// Account (SPEC §3): email, paid status, sign out, delete. Never cached.
+import { env } from 'cloudflare:workers';
+import { X } from '@lucide/astro';
+import { desc, eq, inArray } from 'drizzle-orm';
+import { getDb } from '../db';
+import { orderItems, orders } from '../db/schema';
+import { formatMoney } from '../lib/money';
+import Base from '../layouts/Base.astro';
+import { getSession } from '../server/auth';
+import { isPaid } from '../server/entitlements';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const session = await getSession(Astro.request);
+if (!session) return Astro.redirect('/signin?next=/account');
+const { user } = session;
+const db = getDb(env.DB);
+const [paid, history] = await Promise.all([
+  isPaid(db, user.id),
+  db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.createdAt)),
+]);
+const items = history.length
+  ? await db
+      .select()
+      .from(orderItems)
+      .where(
+        inArray(
+          orderItems.orderId,
+          history.map((o) => o.id),
+        ),
+      )
+  : [];
+const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
+const STATUS = {
+  paid: 'Preparing',
+  attention: 'Preparing',
+  fulfilled: 'Shipped',
+  refunded: 'Refunded',
+} as const;
+---
+
+<Base title="Your account" description="Your account" breath="calm" noindex>
+  <section class="section">
+    <div class="container account stack" style="--stack: var(--s-8)">
+      <h1 class="h2">Your account</h1>
+
+      <div class="card stack" style="--stack: var(--s-5)">
+        <dl class="facts">
+          <div>
+            <dt class="caption">Email</dt>
+            <dd>{user.email}</dd>
+          </div>
+          <div>
+            <dt class="caption">Course</dt>
+            <dd>
+              {paid ? (
+                <>
+                  <span class="badge">Full access</span> Includes 10% off in the shop, always.
+                </>
+              ) : (
+                <>
+                  Not yet.{' '}
+                  <a class="link" href="/course">
+                    See what’s inside
+                  </a>
+                </>
+              )}
+            </dd>
+          </div>
+        </dl>
+        <p>
+          <button type="button" class="btn btn-secondary" data-sign-out>
+            Sign out
+          </button>
+        </p>
+      </div>
+
+      <div class="stack" style="--stack: var(--s-4)">
+        <h2 class="h3">Orders</h2>
+        {history.length ? (
+          <ul class="orders">
+            {history.map((o) => (
+              <li class="card order">
+                <div class="order-head">
+                  <span>{date.format(o.createdAt)}</span>
+                  <span class="badge">{STATUS[o.status]}</span>
+                </div>
+                <p class="muted">
+                  {items
+                    .filter((i) => i.orderId === o.id)
+                    .map((i) => `${i.quantity} × ${i.nameSnapshot}`)
+                    .join(', ')}
+                </p>
+                <div class="order-head">
+                  <span>{formatMoney(o.totalCents)}</span>
+                  {o.receiptUrl && (
+                    <a class="link" href={o.receiptUrl} rel="noopener noreferrer" target="_blank">
+                      Receipt
+                      <span class="visually-hidden">
+                        {' '}
+                        for the order on {date.format(o.createdAt)} (opens Stripe)
+                      </span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="muted">
+            No orders yet.{' '}
+            <a class="link" href="/shop">
+              Visit the shop
+            </a>
+          </p>
+        )}
+      </div>
+
+      <div class="stack" style="--stack: var(--s-3)">
+        <h2 class="h3">Delete account</h2>
+        <p class="muted">
+          Removes your account, course progress and answers. Order records stay for tax purposes,
+          without a link to you.
+        </p>
+        <p>
+          <button type="button" class="btn btn-danger" data-open-delete>
+            Delete account…
+          </button>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <dialog class="sheet" aria-labelledby="delete-title" id="delete-sheet">
+    <form method="dialog">
+      <button class="btn btn-icon sheet-close" aria-label="Close">
+        <X size={22} stroke-width={1.5} aria-hidden="true" />
+      </button>
+    </form>
+    <div class="stack" style="--stack: var(--s-5)">
+      <h2 class="h3" id="delete-title">
+        Delete your account?
+      </h2>
+      <p class="muted">
+        This can’t be undone.{paid && ' Course access ends with it.'} You can always make a new
+        account later.
+      </p>
+      <p class="field-error" role="alert" data-delete-error hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-danger" data-confirm-delete>
+          Delete account
+        </button>
+        <button type="button" class="btn btn-secondary" data-cancel>
+          Keep account
+        </button>
+      </div>
+    </div>
+  </dialog>
+</Base>
+
+<script>
+  const post = (path: string) =>
+    fetch(`/api/auth/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+
+  document.querySelector('[data-sign-out]')?.addEventListener('click', async () => {
+    await post('sign-out');
+    location.href = '/';
+  });
+
+  const sheet = document.getElementById('delete-sheet') as HTMLDialogElement;
+  const error = sheet.querySelector('[data-delete-error]') as HTMLElement;
+  const confirm = sheet.querySelector('[data-confirm-delete]') as HTMLButtonElement;
+  document.querySelector('[data-open-delete]')?.addEventListener('click', () => sheet.showModal());
+  sheet.querySelector('[data-cancel]')?.addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', (e) => e.target === sheet && sheet.close());
+
+  confirm.addEventListener('click', async () => {
+    confirm.disabled = true;
+    error.hidden = true;
+    const res = await post('delete-user').catch(() => null);
+    if (res?.ok) return location.replace('/');
+    const code = ((await res?.json().catch(() => ({}))) as { code?: string } | undefined)?.code;
+    // Deleting needs a sign-in from the last day.
+    error.innerHTML =
+      code === 'SESSION_EXPIRED'
+        ? 'For your security, please <a class="link" href="/signin?next=/account">sign in again</a> to delete your account.'
+        : 'Something went wrong. Please try again in a moment.';
+    error.hidden = false;
+    confirm.disabled = false;
+  });
+</script>
+
+<style>
+  .account {
+    max-width: 640px;
+  }
+  .account .card {
+    padding: clamp(var(--s-6), 4vw, var(--s-8));
+  }
+  .orders {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .account .order {
+    padding: var(--s-5) var(--s-6);
+    display: grid;
+    gap: var(--s-2);
+  }
+  .order p {
+    margin: 0;
+  }
+  .order-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-4);
+    font-variant-numeric: tabular-nums;
+  }
+  .facts {
+    display: grid;
+    gap: var(--s-4);
+    margin: 0;
+  }
+  .facts dd {
+    margin: var(--s-1) 0 0;
+  }
+  .sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+</style>

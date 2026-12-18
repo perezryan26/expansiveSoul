@@ -20,4 +20,8 @@ export default defineConfig(
   ...astro.configs.recommended,
   ...astro.configs['jsx-a11y-strict'],
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
+  {
+    files: ['**/*.test.ts', 'e2e/**', 'test/**'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
 );
