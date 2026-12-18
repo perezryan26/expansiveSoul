@@ -1095,6 +1095,12 @@
     backdrop-filter: saturate(160%) blur(16px);
     box-shadow: none;
   }
+  .preview-link {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 44px;
+  }
   .preview-card-head {
     display: flex;
     align-items: center;
@@ -1207,6 +1213,7 @@
   .lesson-back {
     display: inline-flex;
     align-items: center;
+    min-height: 44px;
     gap: var(--s-1);
     font-size: var(--text-small);
     text-decoration: none;
