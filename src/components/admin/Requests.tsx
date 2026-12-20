@@ -1,6 +1,6 @@
 // Requests (SPEC §9.2.1): private-session requests as a card grid, plus Focus Mode,
 // where the chosen card morphs to center (View Transitions) over a dimmed grid.
-import { Copy, Mail, Phone, Star, X } from 'lucide-react';
+import { Copy, Download, Mail, Phone, Star, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { prefersReducedMotion, startGuided } from '../../lib/breath';
@@ -276,7 +276,7 @@ export default function Requests({ query, tools }: SectionProps) {
           />
           <button
             type="button"
-            className="btn btn-secondary req-export"
+            className="btn btn-secondary tbl-btn"
             disabled={!list.length}
             onClick={() =>
               downloadCsv('requests', list, [
@@ -296,6 +296,7 @@ export default function Requests({ query, tools }: SectionProps) {
               ])
             }
           >
+            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
             Export CSV
           </button>
         </>,
