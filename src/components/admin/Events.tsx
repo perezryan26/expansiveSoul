@@ -11,6 +11,7 @@ import SegmentedControl from '../ui/SegmentedControl';
 import Sheet from '../ui/Sheet';
 import { toast } from '../ui/toast';
 import { api, ApiError, matches, optimistic, toDate, useList } from './api';
+import DateTimeField from './DateTimeField';
 import { uploadImage } from './imageUpload';
 import type { SectionProps } from './sections';
 import { Empty, Loading, Pill, useConfirm } from './ui';
@@ -436,37 +437,36 @@ function EventEditor({
         <Field id="ev-description" label="Description" error={errors.description}>
           <textarea {...text('description')} rows={4} />
         </Field>
-        <div className="form-row">
-          <Field id="ev-startsAt" label="Starts" error={errors.startsAt}>
-            <input
-              {...bind('startsAt')}
-              type="datetime-local"
-              className="input"
-              value={f.start}
-              onChange={(e) => {
-                const v = e.target.value;
-                // A new start with no end yet suggests 90 minutes.
-                if (v && !f.end)
-                  set(
-                    'end',
-                    utcToZoned(zonedToUtc(v, f.timezone) + 90 * 60_000, f.timezone),
-                    'endsAt',
-                  );
-                set('start', v, 'startsAt');
-              }}
-            />
-          </Field>
-          <Field id="ev-endsAt" label="Ends" error={errors.endsAt}>
-            <input
-              {...bind('endsAt')}
-              type="datetime-local"
-              className="input"
-              value={f.end}
-              min={f.start || undefined}
-              onChange={(e) => set('end', e.target.value, 'endsAt')}
-            />
-          </Field>
-        </div>
+        <Field id="ev-startsAt" label="Starts" error={errors.startsAt}>
+          <DateTimeField
+            id="ev-startsAt"
+            label="Starts"
+            value={f.start}
+            invalid={!!errors.startsAt}
+            describedBy={errors.startsAt ? 'ev-startsAt-err' : undefined}
+            onChange={(v) => {
+              // A new start with no end yet suggests 90 minutes.
+              if (!f.end)
+                set(
+                  'end',
+                  utcToZoned(zonedToUtc(v, f.timezone) + 90 * 60_000, f.timezone),
+                  'endsAt',
+                );
+              set('start', v, 'startsAt');
+            }}
+          />
+        </Field>
+        <Field id="ev-endsAt" label="Ends" error={errors.endsAt}>
+          <DateTimeField
+            id="ev-endsAt"
+            label="Ends"
+            value={f.end}
+            min={f.start.slice(0, 10) || undefined}
+            invalid={!!errors.endsAt}
+            describedBy={errors.endsAt ? 'ev-endsAt-err' : undefined}
+            onChange={(v) => set('end', v, 'endsAt')}
+          />
+        </Field>
         <Field id="ev-timezone" label="Time zone" error={errors.timezone}>
           <select {...text('timezone')} className="input select ev-zone">
             {zones.map((z) => (

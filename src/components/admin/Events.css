@@ -12,6 +12,7 @@
   }
   .editor {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* content never widens the sheet */
     gap: var(--s-8);
   }
   @media (min-width: 860px) {
@@ -22,6 +23,7 @@
     .editor-preview {
       position: sticky;
       top: 0;
+      margin-top: var(--s-12); /* clear the sheet's ✕ (top-right) */
     }
   }
   .editor-preview {
@@ -40,7 +42,10 @@
   }
   @media (min-width: 560px) {
     .form-row {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(
+        2,
+        minmax(0, 1fr)
+      ); /* inputs' intrinsic widths must not push past the column */
     }
   }
   .field-label {
@@ -241,5 +246,120 @@
   }
   .ev-card-foot .btn {
     pointer-events: none;
+  }
+
+  /* Date + time (DateTimeField.tsx). */
+  .dt {
+    display: flex;
+    gap: var(--s-2);
+  }
+  .dt .dt-date {
+    flex: 1;
+    width: 0; /* fill what the time leaves; its label must not size the row */
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .dt-date svg {
+    flex: none;
+    color: var(--text-muted);
+  }
+  .dt-date span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dt .dt-time {
+    flex: none;
+    width: 9.25rem; /* Chrome's narrowest time input */
+  }
+  .dt-time:disabled {
+    opacity: 0.5;
+  }
+  .dt-pop {
+    --day: min(44px, calc((100vw - 4rem) / 7));
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: var(--s-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+    color: var(--text);
+    box-shadow: var(--shadow-2);
+  }
+  .dt-pop calendar-date::part(container) {
+    gap: var(--s-2);
+  }
+  .dt-pop calendar-date::part(heading) {
+    font-weight: 600;
+  }
+  .dt-pop calendar-date::part(previous),
+  .dt-pop calendar-date::part(next) {
+    display: grid;
+    place-items: center;
+    width: var(--day);
+    height: var(--day);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .dt-pop calendar-month::part(heading) {
+    display: none; /* the header shows month + year */
+  }
+  .dt-pop calendar-month::part(th) {
+    height: 32px;
+    color: var(--text-muted);
+    font-size: var(--text-caption);
+    font-weight: 500;
+  }
+  .dt-pop calendar-month::part(button) {
+    width: var(--day);
+    height: var(--day);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-small);
+    cursor: pointer;
+  }
+  .dt-pop calendar-date::part(previous):hover,
+  .dt-pop calendar-date::part(next):hover,
+  .dt-pop calendar-month::part(button):hover {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+  .dt-pop calendar-date::part(previous):focus-visible,
+  .dt-pop calendar-date::part(next):focus-visible,
+  .dt-pop calendar-month::part(button):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .dt-pop calendar-month::part(today) {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .dt-pop calendar-month::part(selected) {
+    background: var(--accent-ink);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  [data-theme='dark'] .dt-pop calendar-month::part(selected) {
+    background: var(--accent);
+  }
+  .dt-pop calendar-month::part(outside) {
+    color: var(--text-muted);
+  }
+  .dt-pop calendar-month::part(disabled) {
+    opacity: 0.35;
+    cursor: default;
   }
 }
