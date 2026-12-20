@@ -87,7 +87,7 @@ export function downloadCsv<T>(
     .join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `${name}-${new Date().toLocaleDateString('en-CA')}.csv`; // local YYYY-MM-DD
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

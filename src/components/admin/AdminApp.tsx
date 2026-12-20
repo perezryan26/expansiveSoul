@@ -108,7 +108,7 @@ export default function AdminApp({ section: initial, badges, email, theme }: Pro
                     onClick={(e) => go(e, s.id)}
                   >
                     <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-                    <span>{s.label}</span>
+                    <span className="nav-label">{s.label}</span>
                     {n > 0 && (
                       <span className="nav-badge tabular" aria-label={`${n} need attention`}>
                         {n}
