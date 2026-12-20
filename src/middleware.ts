@@ -62,14 +62,20 @@ const route = async (
 
   const cache = await caches.open('pages');
   const key = pageCacheKey(url.origin, url.pathname);
+  // s-maxage is the edge TTL; browsers revalidate every time. Set on hits too: cache.match()
+  // rewrites Cache-Control with the zone's Browser Cache TTL (4 h by default), which kept
+  // browsers on a stale page + old JS for hours after a deploy.
+  const fresh = (r: Response) => {
+    const out = new Response(r.body, r);
+    out.headers.set('Cache-Control', `public, max-age=0, s-maxage=${PAGE_TTL_S}`);
+    return out;
+  };
   const hit = await cache.match(key);
-  if (hit) return hit;
+  if (hit) return fresh(hit);
 
   const res = await next();
   if (res.status !== 200 || res.headers.has('set-cookie')) return res;
-  const out = new Response(res.body, res);
-  // s-maxage is the edge TTL; browsers revalidate every time.
-  out.headers.set('Cache-Control', `public, max-age=0, s-maxage=${PAGE_TTL_S}`);
+  const out = fresh(res);
   waitUntil(cache.put(key, out.clone()));
   return out;
 };

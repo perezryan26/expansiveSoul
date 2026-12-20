@@ -10,6 +10,9 @@ test.describe('grid and product page', () => {
   test('active products only; sold out is labelled and cannot be added', async ({ page }) => {
     const res = await page.goto('/shop');
     expect(res?.headers()['cache-control']).toBe('public, max-age=0, s-maxage=60');
+    // A cache hit must say the same (Cloudflare rewrites it to the zone's 4 h browser TTL otherwise).
+    const hit = await page.request.get('/shop');
+    expect(hit.headers()['cache-control']).toBe('public, max-age=0, s-maxage=60');
     await expect(page.locator('.product-card')).toHaveCount(3);
     await expect(page.getByText('Draft product')).toHaveCount(0);
     await expect(card(page, 'Clear quartz').getByText('Sold out')).toBeVisible();
