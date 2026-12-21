@@ -42,7 +42,7 @@ const current = (href: string) =>
       <a class="btn btn-icon account" href="/signin" aria-label="Sign in" data-account>
         <UserRound size={20} stroke-width={1.5} aria-hidden="true" />
       </a>
-      <a class="btn btn-primary nav-cta desktop-only" href="/course">
+      <a class="btn btn-primary nav-cta desktop-only" href="/course" data-course-cta>
         Try the course
       </a>
       <button
@@ -74,7 +74,7 @@ const current = (href: string) =>
     ))}
   </ul>
   <div class="menu-foot">
-    <a class="btn btn-primary btn-lg" href="/course">
+    <a class="btn btn-primary btn-lg" href="/course" data-course-cta>
       Try the course
     </a>
     <ThemeToggle />
@@ -96,7 +96,9 @@ const current = (href: string) =>
   });
   bag?.addEventListener('click', () => void openCart());
 
-  me().then(({ signedIn, avatar }) => {
+  me().then(({ signedIn, isPaid, avatar }) => {
+    if (isPaid)
+      for (const a of document.querySelectorAll('[data-course-cta]')) a.textContent = 'Your course';
     const link = document.querySelector<HTMLAnchorElement>('[data-account]');
     if (!signedIn || !link) return;
     link.href = '/account';

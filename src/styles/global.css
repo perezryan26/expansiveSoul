@@ -1151,14 +1151,21 @@
     align-items: center;
     gap: var(--s-4);
   }
-  /* The path: a thin line joining the nodes. */
-  .lesson-node + .lesson-node::before {
+  /* The path: a thin line joining the nodes, in two halves so cards can differ in height. */
+  .lesson-node + .lesson-node::before,
+  .lesson-node:not(:last-child)::after {
     content: '';
     position: absolute;
     left: 19.5px;
-    bottom: calc(50% + 20px);
-    height: calc(100% - 40px + var(--s-4));
     border-left: 1px solid var(--border-strong);
+  }
+  .lesson-node + .lesson-node::before {
+    top: calc(-1 * var(--s-4));
+    bottom: calc(50% + 20px);
+  }
+  .lesson-node:not(:last-child)::after {
+    top: calc(50% + 20px);
+    bottom: 0;
   }
   .node-dot {
     display: grid;
@@ -1272,6 +1279,10 @@
   }
   .pacer-ring .ring-value {
     transition: none;
+  }
+  /* Before a run (or after Stop) there's no progress to show, not even the round cap's dot. */
+  .pacer:is([data-state='idle'], [data-state='asking']) .ring-value {
+    visibility: hidden;
   }
   .ring .pacer-orb {
     fill: color-mix(in srgb, var(--accent) 16%, transparent);
