@@ -48,14 +48,17 @@ export async function settled(page: import('@playwright/test').Page) {
   await page.waitForFunction(
     () => !document.querySelector('astro-island[ssr]:is([client="load"], [client="idle"])'),
   );
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
+  // Hydration re-renders a frame or two later (a submit button turns enabled), and only then
+  // do its transitions exist to wait for.
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
+  // Finish rather than wait: a fade inside a skipped `content-visibility: auto` section freezes
+  // partway and would never end.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+  });
 }
 
 export const unique = (tag: string) =>
