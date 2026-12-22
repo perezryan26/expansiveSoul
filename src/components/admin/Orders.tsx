@@ -124,7 +124,7 @@ export default function Orders({ query, tools, clearQuery }: SectionProps) {
     );
   else
     body = (
-      <div className="table-wrap">
+      <div className="table-wrap stack-rows">
         <table className="table tbl" style={{ ['--tbl-min' as string]: '920px' }}>
           <caption className="visually-hidden">Orders, newest first</caption>
           <thead>
@@ -151,13 +151,13 @@ export default function Orders({ query, tools, clearQuery }: SectionProps) {
                   <th scope="row" className="tbl-mono">
                     {no}
                   </th>
-                  <td className="tbl-nowrap">
+                  <td className="tbl-nowrap" data-label="Date">
                     <time dateTime={o.createdAt}>{fmtDate(o.createdAt)}</time>
                   </td>
-                  <td className="tbl-email">
+                  <td className="tbl-email" data-label="Email">
                     <Email value={o.email} />
                   </td>
-                  <td>
+                  <td data-label="Items">
                     <ul className="tbl-lines">
                       {o.items.map((i) => (
                         <li key={i.id}>
@@ -166,7 +166,7 @@ export default function Orders({ query, tools, clearQuery }: SectionProps) {
                       ))}
                     </ul>
                   </td>
-                  <td className="num">
+                  <td className="num" data-label="Total">
                     <strong>{formatMoney(o.totalCents)}</strong>
                     <span className="caption tbl-sub">
                       <span>Subtotal {formatMoney(o.subtotalCents)}</span>
@@ -177,7 +177,7 @@ export default function Orders({ query, tools, clearQuery }: SectionProps) {
                       <span>Tax {formatMoney(o.taxCents)}</span>
                     </span>
                   </td>
-                  <td>
+                  <td className="stack-status">
                     <Pill tone={STATUS[o.status].tone}>
                       {o.status === 'attention' && (
                         <TriangleAlert size={12} strokeWidth={2} aria-hidden="true" />

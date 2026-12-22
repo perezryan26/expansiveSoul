@@ -209,7 +209,7 @@ export default function Analytics({ query, tools }: SectionProps) {
         </dl>
         <Steps title="Course funnel" steps={c.steps} />
         {/* Focusable so keyboard users can scroll it sideways on small screens. */}
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="Lessons">
+        <div className="table-wrap stack-rows" tabIndex={0} role="region" aria-label="Lessons">
           <table className="table">
             <caption className="an-card-title">Lessons</caption>
             <thead>
@@ -231,10 +231,16 @@ export default function Analytics({ query, tools }: SectionProps) {
               {lessons.map((l) => (
                 <tr key={l.id}>
                   <th scope="row">{l.title}</th>
-                  <td className="num">{int.format(l.starts)}</td>
-                  <td className="num">{int.format(l.completes)}</td>
-                  <td className="num">{l.starts ? pct.format(l.completes / l.starts) : '—'}</td>
-                  <td>
+                  <td className="num" data-label="Starts">
+                    {int.format(l.starts)}
+                  </td>
+                  <td className="num" data-label="Completions">
+                    {int.format(l.completes)}
+                  </td>
+                  <td className="num" data-label="Completion">
+                    {l.starts ? pct.format(l.completes / l.starts) : '—'}
+                  </td>
+                  <td data-label="Most common drop-off">
                     {l.dropOff ? (
                       <code className="an-block">{l.dropOff}</code>
                     ) : (

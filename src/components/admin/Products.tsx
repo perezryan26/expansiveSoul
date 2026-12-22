@@ -264,7 +264,7 @@ export default function Products({ query, tools }: SectionProps) {
           ))}
         </ul>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap stack-rows">
           <table className="table">
             <thead>
               <tr>
@@ -290,18 +290,24 @@ export default function Products({ query, tools }: SectionProps) {
                   <td className="pr-cell-thumb">
                     <span className="pr-media">{thumb(p)}</span>
                   </td>
-                  <td>
+                  <td className="stack-title">
                     <button type="button" className="pr-link" onClick={() => edit(p)}>
                       {p.name}
                     </button>
                     <p className="caption muted">/shop/{p.slug}</p>
                   </td>
-                  <td>
+                  <td className="stack-status">
                     <Pill tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Pill>
                   </td>
-                  <td className="num">{formatMoney(p.priceCents, p.currency)}</td>
-                  <td className="num">{p.stock}</td>
-                  <td className="num">{p.sortOrder}</td>
+                  <td className="num" data-label="Price">
+                    {formatMoney(p.priceCents, p.currency)}
+                  </td>
+                  <td className="num" data-label="Stock">
+                    {p.stock}
+                  </td>
+                  <td className="num" data-label="Sort">
+                    {p.sortOrder}
+                  </td>
                 </tr>
               ))}
             </tbody>

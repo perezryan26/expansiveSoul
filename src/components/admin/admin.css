@@ -247,6 +247,7 @@
     /* Containing block for absolutely positioned children (.visually-hidden), so the scroller
        clips them instead of letting them widen the page on mobile. */
     position: relative;
+    container-type: inline-size;
     overflow-x: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
@@ -282,6 +283,109 @@
   .table .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Too narrow for columns: each row becomes a small card, its cells labelled by data-label. */
+  @container (max-width: 719px) {
+    .stack-rows :is(.table, caption, tbody) {
+      display: block;
+      min-width: 0;
+    }
+    .stack-rows thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .stack-rows tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--s-2) var(--s-3);
+      padding: var(--s-4);
+      border-bottom: 1px solid var(--border);
+    }
+    .stack-rows tbody tr:last-child {
+      border-bottom: 0;
+    }
+    .stack-rows tbody :is(th, td) {
+      position: static;
+      width: auto;
+      padding: 0;
+      border: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .stack-rows tbody td {
+      grid-column: 1 / -1;
+    }
+    .stack-rows tbody td[data-label] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 var(--s-4);
+      text-align: right;
+    }
+    .stack-rows td[data-label]::before {
+      content: attr(data-label);
+      font-size: var(--text-caption);
+      color: var(--text-muted);
+      text-align: left;
+    }
+    .stack-rows td[data-label] > * {
+      grid-column: 2;
+      justify-self: end;
+    }
+    /* First line: what it is on the left, its status on the right. */
+    .stack-rows tbody th {
+      grid-area: 1 / 1 / 2 / 3;
+      align-self: center;
+      font-size: var(--text-small);
+      font-weight: 600;
+      color: var(--text);
+    }
+    .stack-rows tbody .pr-cell-thumb {
+      grid-area: 1 / 1;
+    }
+    .stack-rows tbody .stack-title {
+      grid-area: 1 / 2;
+    }
+    .stack-rows tbody .stack-status {
+      grid-area: 1 / 3;
+      text-align: right;
+    }
+    .stack-rows td:has(> .tbl-actions:empty) {
+      display: none;
+    }
+    .stack-rows .tbl tr[data-attention] {
+      background: color-mix(in srgb, var(--danger) 6%, transparent);
+      box-shadow: inset 3px 0 0 var(--danger);
+    }
+    .stack-rows .tbl tr[data-attention] > * {
+      background: none;
+      box-shadow: none;
+    }
+  }
+  /* Tables that stay tables: tighter, so they fit a phone. */
+  @container (max-width: 480px) {
+    .table-wrap:not(.stack-rows) .table :is(th, td) {
+      padding-inline: var(--s-2);
+      white-space: normal;
+    }
+    .table-wrap:not(.stack-rows) .an-days :is(th, td) {
+      padding-inline: 6px;
+    }
+    .an-steps :is(th, td):first-child {
+      padding-left: var(--s-4);
+    }
+    .an-steps :is(th, td):last-child {
+      padding-right: var(--s-4);
+    }
+    .an-steps .an-track {
+      min-width: 32px;
+    }
+    .an-steps th[scope='row'] {
+      width: auto;
+    }
   }
 
   /* Mobile: the sidebar becomes a bottom tab bar. */

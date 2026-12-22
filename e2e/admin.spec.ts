@@ -267,6 +267,26 @@ test.describe('admin UI', () => {
     await page.setExtraHTTPHeaders(adminHeaders());
   });
 
+  test('tables fit a phone without sideways scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const s = stamp();
+    query(
+      `INSERT INTO orders (id, stripe_session_id, email, subtotal_cents, discount_cents, shipping_cents, tax_cents, total_cents, status, carrier, tracking) VALUES ('fit-${s}', 'cs_fit_${s}', 'a.rather.long.address.${s}@example.com', 2400, 240, 600, 178, 2938, 'fulfilled', 'USPS', '9400111899223197428490')`,
+    );
+    query(
+      `INSERT INTO subscribers (id, email, unsubscribe_token, source) VALUES ('fit-${s}', 'another.long.address.${s}@example.com', 'fit-${s}', 'landing')`,
+    );
+    for (const section of ['orders', 'users', 'subscribers', 'analytics']) {
+      await page.goto(`/admin/${section}`);
+      await expect(page.locator('.table-wrap').last()).toBeVisible();
+      if (section === 'analytics') await page.getByText('Show daily numbers').click();
+      const wide = await page
+        .locator('.table-wrap')
+        .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+      expect(wide, section).toBe(0);
+    }
+  });
+
   test('Focus Mode: open, J/K and arrows move, typing is safe, Esc restores focus', async ({
     page,
   }) => {
