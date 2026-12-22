@@ -43,28 +43,34 @@ test.describe('grid and product page', () => {
 });
 
 test.describe('quick-look', () => {
-  test('desktop: hover intent opens it; keyboard opens it and Esc restores focus', async ({
+  test('desktop: click or Enter opens it, hover does not, and Esc restores focus', async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, 'hover and keyboard are desktop paths');
     await page.goto('/shop');
     await settled(page);
-    await card(page, 'Amethyst').locator('.product-media').hover();
+    const media = card(page, 'Amethyst').locator('.product-media');
     const dialog = page.getByRole('dialog', { name: 'TODO: Amethyst cluster' });
+    await media.hover();
+    await page.waitForTimeout(500);
+    await expect(dialog).toBeHidden();
+    await media.click();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\/shop$/);
+    // Moving the pointer away must not close it.
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(300);
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    // The pointer is still over the card: it must not reopen after the hover delay.
-    await page.waitForTimeout(400);
-    await expect(dialog).toBeHidden();
 
-    const button = page.getByRole('button', { name: 'Quick look: TODO: Rose quartz palm stone' });
-    await button.focus();
+    const link = card(page, 'Rose quartz').locator('.product-link');
+    await link.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'TODO: Rose quartz palm stone' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(button).toBeFocused();
+    await expect(link).toBeFocused();
   });
 
   test('touch: tapping a card opens the bottom sheet instead of navigating', async ({
@@ -269,7 +275,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/shop');
     await check();
     if (!isMobile) {
-      await page.getByRole('button', { name: 'Quick look: TODO: Amethyst cluster' }).focus();
+      await card(page, 'Amethyst').locator('.product-link').focus();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('dialog', { name: 'TODO: Amethyst cluster' })).toBeVisible();
       await check();

@@ -806,37 +806,17 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
+  /* The whole card opens the product, price included. */
+  .product-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
   .product-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-2) var(--s-3);
-  }
-  /* Visible on hover/focus with a mouse; always present for keyboard and screen readers. */
-  .quicklook-btn {
-    margin-left: auto;
-    min-height: 36px;
-    padding: 0 var(--s-4);
-    font-size: var(--text-caption);
-  }
-  @media (hover: hover) {
-    /* Room for the quick-look button, so cards don't jump when it appears. */
-    .product-meta {
-      min-height: 44px;
-    }
-    .quicklook-btn {
-      opacity: 0;
-      transition: opacity var(--dur-1) var(--ease);
-    }
-    .product-card:hover .quicklook-btn,
-    .quicklook-btn:focus-visible {
-      opacity: 1;
-    }
-  }
-  @media (hover: none) {
-    .quicklook-btn {
-      display: none;
-    }
   }
 
   /* Quick-look: a sheet on touch; on desktop, an overlay grown from its card. */
