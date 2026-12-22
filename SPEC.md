@@ -34,7 +34,7 @@ All copy is placeholder (`TODO: copy`). The voice is calm, second person, presen
 | Admin | Cloudflare Access allowlist | Dashboard |
 
 - Buying the course requires being signed in. Hide the course checkout for users who already have an active entitlement.
-- Google and magic-link sign-ins with the same verified email link to one account.
+- Google and password sign-ins with the same verified email link to one account. Google never joins an unconfirmed account.
 - Account deletion removes the user, progress and responses. Orders are kept (needed for tax records): set `user_id` to NULL and keep the email.
 - A refund of the course purchase revokes paid status.
 - Admins can grant or revoke paid status manually (comps).
@@ -46,7 +46,7 @@ All copy is placeholder (`TODO: copy`). The voice is calm, second person, presen
 | Runtime/hosting | Cloudflare Workers via `@astrojs/cloudflare`; one repo, one `wrangler deploy` |
 | DB | Cloudflare D1 + Drizzle ORM (migrations in repo) |
 | File storage | Cloudflare R2 (product + event images), served from a public custom domain (`media.DOMAIN`) with immutable cache headers and content-hashed keys |
-| User auth | Better Auth on D1: **email magic link + Google OAuth** |
+| User auth | Better Auth on D1: **email + password (confirmed by email) + Google OAuth** |
 | Admin auth | Cloudflare Access (email allowlist, a few admins) + JWT verification in middleware |
 | Payments | **Stripe Checkout** (hosted) for cart orders + course purchase; **Stripe Tax** enabled; shipping/address collected by Stripe only |
 | Video | **Bunny Stream**: signed, expiring embed URLs for paid lessons |
@@ -74,7 +74,8 @@ All copy is placeholder (`TODO: copy`). The voice is calm, second person, presen
 | `/shop` | SSR + 60 s cache | Product grid |
 | `/shop/[slug]` | SSR + 60 s cache | Product page (shareable, SEO) |
 | `/shop/success` | SSR | Order confirmation (reads Checkout Session) |
-| `/signin` | Static | Magic link + Google |
+| `/signin`, `/signup` | Static | Email + password, or Google. Sign-up emails a confirmation link |
+| `/forgot-password`, `/reset-password` | Static | Emails a reset link; choose a new password, which signs out every device |
 | `/account` | SSR | Email, paid status, order history (Stripe receipt links), sign out, delete account |
 | `/legal/{privacy,terms,shipping-returns,health}` | Static | Placeholder legal pages (must be reviewed by a professional) |
 | `/api/auth/*` | Server | Better Auth |
@@ -457,7 +458,9 @@ React Email templates, styled like the site: light theme, system font stack, one
 
 | Email | Trigger | To |
 |---|---|---|
-| Magic link | Sign-in request | User |
+| Confirm email | Sign-up, or sign-in before confirming | User |
+| Reset password | Forgot-password request | User |
+| You already have an account | Sign-up with a registered address (the page never says so) | User |
 | Course welcome | Webhook grants a course entitlement | Buyer (link to lesson 1, what to expect, health note) |
 | Shipped + tracking | Admin marks order fulfilled | Order email (items, carrier, tracking link) |
 | Newsletter welcome | New or resubscribed signup | Subscriber (what to expect, one-click unsubscribe) |
@@ -526,7 +529,7 @@ React Email templates, styled like the site: light theme, system font stack, one
 Build in order. Each phase ends with its tests passing and a short summary of what changed.
 1. **Foundation:** repo, tooling, CI, environments, design tokens, themes, typography, components, breath engine + background.
 2. **Landing:** all sections, events (read), newsletter, private sessions, emails, analytics beacon, SEO.
-3. **Auth & accounts:** Better Auth (magic link + Google), `/signin`, `/account`, `/api/me`, the caching rule.
+3. **Auth & accounts:** Better Auth (email + password, Google), `/signin`, `/signup`, `/forgot-password`, `/reset-password`, `/account`, `/api/me`, the caching rule.
 4. **Store:** products, quick-look, cart, Stripe Checkout, webhook, orders, member discount, emails.
 5. **Course:** preview + paid views, blocks, Bunny signed URLs, progress, responses, health acknowledgement, course purchase.
 6. **Admin:** shell, Requests + Focus Mode, Events, Products, Orders, Users, Subscribers, Analytics.
@@ -537,7 +540,7 @@ Build in order. Each phase ends with its tests passing and a short summary of wh
 - [ ] Events published in the admin appear on `/` within 60 s; drafts and past events never show.
 - [ ] Newsletter: signup, dedupe, resubscribe and unsubscribe all work.
 - [ ] Private-session requests are stored, trigger an email alert, and are blocked for bots.
-- [ ] Sign-in works with magic link and Google. Account page shows status and orders; account deletion works.
+- [ ] Sign-in works with email + password and Google. Sign-up and password reset work by email. Account page shows status and orders; account deletion works.
 - [ ] Guest checkout works at full price. Paid users automatically get 10% off. Prices and stock are validated server-side.
 - [ ] Shipping (flat, US only) and tax are handled in Stripe Checkout. No address or card data in our DB.
 - [ ] The webhook creates orders, decrements stock, and grants/revokes course access. Replayed events are ignored.

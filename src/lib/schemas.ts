@@ -38,9 +38,31 @@ export type SessionRequestInput = z.infer<typeof sessionRequestSchema>;
 export const newsletterSchema = z.object({ email });
 export type NewsletterInput = z.infer<typeof newsletterSchema>;
 
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+const newPassword = z
+  .string()
+  .check(
+    z.minLength(PASSWORD_MIN, `Please use at least ${PASSWORD_MIN} characters.`),
+    z.maxLength(PASSWORD_MAX, `Please keep it under ${PASSWORD_MAX} characters.`),
+  );
+const next = z.optional(z.string().check(z.maxLength(200)));
+
 export const signInSchema = z.object({
   email,
-  next: z.optional(z.string().check(z.maxLength(200))),
+  password: z
+    .string()
+    .check(
+      z.minLength(1, 'Please enter your password.'),
+      z.maxLength(PASSWORD_MAX, 'That password looks too long.'),
+    ),
+  next,
+});
+export const signUpSchema = z.object({ email, password: newPassword, next });
+export const forgotPasswordSchema = z.object({ email });
+export const resetPasswordSchema = z.object({
+  password: newPassword,
+  token: z.string().check(z.minLength(1), z.maxLength(200)),
 });
 
 /** Where to land after sign-in: a same-site path only, else /account. */

@@ -19,7 +19,9 @@ export async function handlePublicForm<S extends z.ZodMiniType>(
   request: Request,
   route: string,
   schema: S,
-  handle: (data: z.infer<S>, ctx: FormContext) => Promise<void>,
+  /** May return its own Response (cookies, a specific error); otherwise it's `{ ok: true }`. */
+  handle: (data: z.infer<S>, ctx: FormContext) => Promise<unknown>,
+  times = 1,
 ): Promise<Response> {
   const rid = requestId(request);
   let body: unknown;
@@ -51,14 +53,19 @@ export async function handlePublicForm<S extends z.ZodMiniType>(
 
   // 4. Rate limit: N per hashed IP per route per hour.
   const db = getDb(env.DB);
-  if (await isRateLimited(db, clientIp(request), route)) {
+  if (await isRateLimited(db, clientIp(request), route, times)) {
     log('info', 'form.rate_limited', { route, request_id: rid });
     return json({ ok: false, error: 'rate_limited' }, 429);
   }
 
   // 5–7. Insert, analytics, emails (emails via waitUntil inside the handler).
   try {
-    await handle(parsed.data, { db, request, attribution: envelope.data.attribution ?? {} });
+    const res = await handle(parsed.data, {
+      db,
+      request,
+      attribution: envelope.data.attribution ?? {},
+    });
+    if (res instanceof Response) return res;
   } catch (e) {
     log('error', 'form.failed', { route, request_id: rid, ...errorFields(e) });
     return json({ ok: false, error: 'server_error' }, 500);

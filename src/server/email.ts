@@ -9,7 +9,9 @@ import { BRAND_NAME, DOMAIN } from '../lib/site';
 import { errorFields, log } from './log';
 
 export type EmailType =
-  | 'magic_link'
+  | 'auth_confirm'
+  | 'auth_reset'
+  | 'auth_exists'
   | 'course_welcome'
   | 'shipped'
   | 'newsletter_welcome'

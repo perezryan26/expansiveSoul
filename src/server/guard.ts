@@ -38,13 +38,20 @@ export const rateLimitKey = (ip: string, route: string, now = Date.now()) =>
   sha256Hex(`${env.IP_HASH_SALT}|${ip}|${route}|${Math.floor(now / HOUR)}`);
 
 /**
- * Count this request against the caller's hourly budget for `route`.
+ * Count this request against the hourly budget of `who` (an IP or an email, only ever stored
+ * hashed) for `route`: RATE_LIMIT_PER_HOUR × `times`.
  * One atomic upsert in D1 (not KV: its free tier caps daily writes).
  * Returns true when the caller is over the limit.
  */
-export async function isRateLimited(db: Db, ip: string, route: string, now = Date.now()) {
-  const limit = Number(env.RATE_LIMIT_PER_HOUR) || 5;
-  const key = await rateLimitKey(ip, route, now);
+export async function isRateLimited(
+  db: Db,
+  who: string,
+  route: string,
+  times = 1,
+  now = Date.now(),
+) {
+  const limit = (Number(env.RATE_LIMIT_PER_HOUR) || 5) * times;
+  const key = await rateLimitKey(who, route, now);
   const expiresAt = new Date((Math.floor(now / HOUR) + 1) * HOUR);
   const [row] = await db
     .insert(rateLimits)

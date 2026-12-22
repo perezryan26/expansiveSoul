@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { desc, sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { LESSONS } from '../../../content/course/lessons';
 import { user } from '../../../db/schema';
 import { adminDb } from '../../../server/admin';
@@ -19,6 +19,8 @@ export const GET: APIRoute = async () => {
       completed: sql<number>`(SELECT count(*) FROM lesson_progress p WHERE p.user_id = "user".id AND p.completed_at IS NOT NULL)`,
     })
     .from(user)
+    // An unconfirmed sign-up may be someone else's address.
+    .where(eq(user.emailVerified, true))
     .orderBy(desc(user.createdAt));
   return json({ ok: true, lessons: LESSONS.length, items });
 };

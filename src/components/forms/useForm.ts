@@ -10,6 +10,10 @@ const MESSAGES: Record<string, string> = {
   verification_failed: 'We couldn’t verify this browser. Please try again.',
   rate_limited: 'That’s a few too many tries for now. Please try again in an hour.',
   server_error: 'Something went wrong on our side. Please try again in a moment.',
+  bad_credentials:
+    'That email and password don’t match. If you haven’t set a password yet, choose “Forgot password?”.',
+  unconfirmed: 'Please confirm your email first. We just sent you a new link.',
+  link_expired: 'This link has expired or was already used. Please request a new one.',
   network: 'You seem to be offline. Please check your connection and try again.',
 };
 
