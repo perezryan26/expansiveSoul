@@ -2,6 +2,7 @@
 import { render } from '@react-email/render';
 import { describe, expect, it } from 'vitest';
 import AdminAlert from './AdminAlert';
+import AuthLink from './AuthLink';
 import CourseWelcome from './CourseWelcome';
 import Shipped from './Shipped';
 import NewsletterWelcome, { subject as newsletterSubject } from './NewsletterWelcome';
@@ -29,6 +30,15 @@ describe('email templates', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;');
     expect(html).toContain('within 3 days');
+  });
+
+  it('account emails carry the link and say what to do if it wasn’t you', async () => {
+    for (const kind of ['confirm', 'reset', 'exists'] as const) {
+      const p = { ...AuthLink.PreviewProps, kind };
+      const text = await render(AuthLink(p), { plainText: true });
+      expect(text).toContain(p.url);
+      expect(text).toContain('If ');
+    }
   });
 
   it('course welcome links lesson 1 and the health note', async () => {

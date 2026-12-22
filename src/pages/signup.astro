@@ -1,0 +1,11 @@
+---
+import { env } from 'cloudflare:workers';
+import { SignUp } from '../components/forms/AuthForms';
+import Auth from '../layouts/Auth.astro';
+
+export const prerender = true;
+---
+
+<Auth title="Create your account" intro="For the course and member prices in the shop.">
+  <SignUp client:load siteKey={env.PUBLIC_TURNSTILE_SITE_KEY} />
+</Auth>

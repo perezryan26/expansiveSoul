@@ -81,7 +81,7 @@ Use that endpoint's signing secret as `STRIPE_WEBHOOK_SECRET`. Use test keys for
 3. Authorized redirect URI: `https://DOMAIN/api/auth/callback/google`. Add `http://localhost:4321/api/auth/callback/google` for local.
 4. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
-Magic-link sign-in needs no setup beyond Resend.
+Email and password sign-in needs no setup beyond Resend, which sends the confirmation and reset links.
 
 ## Bunny Stream (course video)
 
@@ -138,7 +138,7 @@ The Worker verifies the Access JWT on every admin request as well. Leave `CF_ACC
 - `BUNNY_LIBRARY_ID`, `BUNNY_TOKEN_KEY`
 - `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 
-Plain config (`BRAND_NAME`, `DOMAIN`, `MAILING_ADDRESS`, `REPLY_WINDOW_DAYS`) lives in `wrangler.toml`. `DOMAIN` must be the origin people browse, because sign-in links and cookies depend on it.
+Plain config (`BRAND_NAME`, `DOMAIN`, `MAILING_ADDRESS`, `REPLY_WINDOW_DAYS`) lives in `wrangler.toml`. `DOMAIN` must be the origin people browse, because emailed links and cookies depend on it.
 
 **Observability:** Workers Logs is on (`[observability]`). Logs are structured JSON and never include emails, tokens or IPs at info level.
 

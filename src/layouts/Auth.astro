@@ -1,0 +1,91 @@
+---
+// Shell for the sign-in, sign-up and password pages: one centered card.
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  intro: string;
+}
+const { title, intro } = Astro.props;
+---
+
+<Base title={title} description={intro} breath="calm" noindex>
+  <section class="section auth-page">
+    <div class="container">
+      <div class="card auth-card stack" style="--stack: var(--s-6)">
+        <div class="stack" style="--stack: var(--s-2)">
+          <h1 class="h2">{title}</h1>
+          <p class="muted">{intro}</p>
+        </div>
+        <slot />
+      </div>
+      <slot name="after" />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .auth-page {
+    min-height: calc(100svh - var(--nav-h) - 200px);
+    display: grid;
+    align-items: center;
+  }
+  .auth-card {
+    max-width: 440px;
+    padding: clamp(var(--s-6), 4vw, var(--s-8));
+    margin-inline: auto;
+  }
+  .auth-page :global(.admin-link) {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    margin: var(--s-3) auto 0;
+    text-decoration: none;
+  }
+  .auth-page :global(.admin-link:hover) {
+    text-decoration: underline;
+  }
+  .auth-card :global(.password) {
+    position: relative;
+  }
+  /* On the label's line, with a full-size tap area. */
+  .auth-card :global(.password-toggle) {
+    position: absolute;
+    top: -13px;
+    right: -10px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .auth-card :global(.auth-link) {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+  }
+  .auth-card :global(form > .auth-link) {
+    margin-block: calc(var(--s-3) * -1);
+  }
+  .auth-card :global(.auth-switch) {
+    text-align: center;
+  }
+  .auth-card :global(.btn-lg) {
+    width: 100%;
+    padding-inline: var(--s-4);
+  }
+  .auth-card :global(.divider) {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .auth-card :global(.divider::before),
+  .auth-card :global(.divider::after) {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--border);
+  }
+</style>

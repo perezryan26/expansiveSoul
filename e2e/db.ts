@@ -24,26 +24,41 @@ export function query<T = Record<string, unknown>>(sql: string, tries = 5): T[] 
 /** Cloudflare's dummy token, accepted by the test secret key. */
 export const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
-/** Sign in through the real pipeline: request a magic link, then open it. */
-export async function signIn(
-  page: import('@playwright/test').Page,
-  email: string,
-  next = '/account',
-) {
-  const res = await page.request.post('/api/signin', {
-    data: { email, next, turnstileToken: DUMMY_TOKEN },
-  });
-  if (!res.ok()) throw new Error(`signin ${res.status()}`);
-  await page.goto(magicLinkPath(email, next));
+/** Meets the password rules; every e2e account uses it. */
+export const PASSWORD = 'e2e-only-passphrase';
+
+const devVar = (name: string) =>
+  new RegExp(`^${name}=(.*)$`, 'm').exec(readFileSync('.dev.vars', 'utf8'))?.[1] ?? '';
+
+/** Create an account, confirm it and sign in, all through the real endpoints. */
+export async function signIn(page: Page, email: string, next = '/account') {
+  const form = { email, password: PASSWORD, turnstileToken: DUMMY_TOKEN };
+  // A no-op when the account exists, so the same user can sign in twice.
+  for (const step of ['signup', 'confirm', 'signin']) {
+    const res =
+      step === 'confirm'
+        ? await page.request.get(confirmPath(email), { maxRedirects: 0 })
+        : await page.request.post(`/api/${step}`, { data: form });
+    if (res.status() >= 400) throw new Error(`${step} ${res.status()}`);
+  }
+  await page.goto(next);
 }
 
-/** The verify URL from the latest magic link sent to `email` (as in the email). */
-export function magicLinkPath(email: string, next = '/account') {
+/** The link in the confirmation email: a JWT signed with the local auth secret. */
+export function confirmPath(email: string, next = '/account', ttl = 3600) {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const iat = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: 'HS256' })}.${b64({ email, iat, exp: iat + ttl })}`;
+  const sig = createHmac('sha256', devVar('BETTER_AUTH_SECRET')).update(body).digest('base64url');
+  return `/api/verify-email?${new URLSearchParams({ token: `${body}.${sig}`, next })}`;
+}
+
+/** The link in the latest reset email sent to `email`. */
+export function resetPath(email: string) {
   const [row] = query<{ id: string }>(
-    `SELECT identifier id FROM verification WHERE value LIKE '%"${email}"%' ORDER BY created_at DESC LIMIT 1`,
+    `SELECT identifier id FROM verification WHERE identifier LIKE 'reset-password:%' AND value = '${userId(email)}' ORDER BY created_at DESC LIMIT 1`,
   );
-  const token = row!.id.replace(/^magic-link:/, '');
-  return `/api/auth/magic-link/verify?token=${token}&callbackURL=${encodeURIComponent(next)}&errorCallbackURL=%2Fsignin`;
+  return `/reset-password#${row!.id.replace('reset-password:', '')}`;
 }
 
 /** Wait for hydration and finite transitions (e.g. a button fading in) before axe looks. */
@@ -72,7 +87,7 @@ export const userId = (email: string) =>
   query<{ id: string }>(`SELECT id FROM user WHERE email = '${email}'`)[0]?.id ?? '';
 
 /** Post a Stripe event signed with the local STRIPE_WEBHOOK_SECRET (or with `headers`). */
-const secret = /^STRIPE_WEBHOOK_SECRET=(.*)$/m.exec(readFileSync('.dev.vars', 'utf8'))?.[1] ?? '';
+const secret = devVar('STRIPE_WEBHOOK_SECRET');
 export function sendStripeEvent(page: Page, event: object, headers?: Record<string, string>) {
   const data = JSON.stringify(event);
   const t = Math.floor(Date.now() / 1000);

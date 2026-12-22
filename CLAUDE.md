@@ -23,7 +23,7 @@ pnpm lhci                    # Lighthouse CI against a built site; asserts §13 
 pnpm db:generate             # drizzle-kit: schema change in src/db/schema.ts → new SQL in drizzle/
 pnpm db:migrate:local        # apply drizzle/ migrations to local D1
 pnpm db:seed:local           # idempotent seed (scripts/seed.sql; dates relative to now)
-pnpm demo                    # astro dev on made-up data (scripts/demo.mjs) in its own local DB, .wrangler/demo; prints a member sign-in link
+pnpm demo                    # astro dev on made-up data (scripts/demo.mjs) in its own local DB, .wrangler/demo; prints a member login
 pnpm email:dev               # React Email preview of src/emails on :3030
 stripe listen --forward-to localhost:4321/api/stripe/webhook   # real test-mode events (needs sk_test key in .dev.vars)
 node scripts/og-image.mjs    # re-render static share images into public/og/
@@ -46,7 +46,7 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 - Shared zod schemas use `zod/mini` (functional `.check(...)` API). Classic `zod` adds about 27 KB gzipped to every form island.
 - Form islands render `disabled` submit buttons and `method="post"` until hydrated, so a native pre-hydration submit can't put personal data in a URL.
 - Static pages build as `name.html` (`build.format: 'file'`) so `/signin` isn't redirected to `/signin/`. Prerendered pages still read `cloudflare:workers` `env` at build, so per-env values (Turnstile site key) are baked in per `CLOUDFLARE_ENV`.
-- Better Auth's `baseURL` is `SITE_URL`, so `DOMAIN` must match the origin you browse: e2e runs `wrangler dev` with `--var DOMAIN:localhost:8787`. In e2e, `signIn(page, email)` from `e2e/db.ts` requests a real magic link and opens it (tokens are stored as `magic-link:<token>` in `verification`).
+- Better Auth's `baseURL` is `SITE_URL`, so `DOMAIN` must match the origin you browse: e2e runs `wrangler dev` with `--var DOMAIN:localhost:8787`. In e2e, `signIn(page, email)` from `e2e/db.ts` signs up, confirms and signs in through the real endpoints (`confirmPath()` signs the confirmation JWT with `BETTER_AUTH_SECRET`; reset tokens are `reset-password:<token>` in `verification`).
 - `Astro.rewrite('/404')` fails on Workers for the prerendered 404. To 404 from an SSR page, serve `env.ASSETS.fetch('/404.html')` with status 404 (see `shop/[slug].astro`).
 - Seed rows referenced by FKs (products) use `INSERT … ON CONFLICT DO UPDATE`, not `INSERT OR REPLACE` (a replace deletes the row and trips the FK).
 - e2e: `settled(page)` waits for `client:load`/`client:idle` islands to hydrate and finite animations to end. Use it before hover tests and axe. Webhook e2e signs payloads with `STRIPE_WEBHOOK_SECRET` from `.dev.vars`; real Stripe checkout isn't exercised locally (no test key), so session params are unit-tested.
@@ -91,7 +91,8 @@ pnpm deploy:staging          # build for env, apply remote D1 migrations, wrangl
 - D1 timestamps are integer epoch milliseconds (`mode: 'timestamp_ms'`). Event times are UTC plus an IANA `timezone` column, and display uses `Intl` in that zone. `updated_at` has no trigger, so set it in code.
 - Client analytics: `track(type, meta?)` from `src/lib/analytics.ts`. It keeps a session id in `sessionStorage` and first-touch UTM/referrer, sent with `sendBeacon` to `/api/event`. Forms attach `attribution()` so requests join the funnel. Submit events (`*_submit`) are recorded server-side, not by the client.
 - Auth (`src/server/auth.ts`): `auth()` is created lazily inside a request; `getSession(request)` for pages and routes. `/api/auth/*` is Better Auth's catch-all.
-  - Email sign-in goes through `/api/signin` (the public form pipeline), which calls `auth().api.signInMagicLink`. The raw `/sign-in/magic-link` endpoint is disabled.
+  - Email + password goes through `/api/{signin,signup,forgot-password,reset-password}` (the public form pipeline), which call `auth().api.*`. The raw Better Auth endpoints are in `disabledPaths`; add any new one that takes a password or sends email. Limits apply per IP and per address.
+  - Sign-up and reset answer the same for unknown and registered addresses; only the email differs. Never re-send a confirmation from sign-up: the pending password may be a stranger's. A reset confirms the address (`onPasswordReset`) and signs out every device.
   - IP tracking is off (sessions store `''`). Better Auth's own rate limiter is off (in-memory per isolate).
   - Deleting an account uses Better Auth's `delete-user`, which needs a sign-in under a day old. FKs with `ON DELETE CASCADE` remove sessions, accounts and entitlements. New user-owned tables must cascade, except orders (`SET NULL`, §1.1).
   - Paid = `isPaid(db, userId)` in `src/server/entitlements.ts`.

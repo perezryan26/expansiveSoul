@@ -3,6 +3,7 @@
 // Orders, requests, subscribers and members come from the same simulated visits as the
 // analytics, so the admin's numbers agree with each other. `pnpm demo` runs it, then the site.
 import { execFileSync } from 'node:child_process';
+import { randomBytes, scryptSync } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const DIR = '.wrangler/demo';
@@ -594,10 +595,15 @@ rows.orders
   .filter((o) => !o.user_id && o.status === 'fulfilled')
   .filter((_, i, all) => i === all.length - 2 || i === all.length - 7)
   .forEach((o) => Object.assign(o, { user_id: demo.id, email: demo.email }));
-add('verification', {
-  identifier: 'magic-link:demo-member',
-  value: JSON.stringify({ type: 'magic-link', email: demo.email }),
-  expires_at: NOW + 30 * DAY,
+// Better Auth's own password format (scrypt), so the demo signs in like anyone else.
+const PASSWORD = 'demo-password';
+const salt = randomBytes(16).toString('hex');
+const key = scryptSync(PASSWORD, salt, 64, { N: 16384, r: 16, p: 1, maxmem: 2 ** 27 });
+add('account', {
+  account_id: demo.id,
+  provider_id: 'credential',
+  user_id: demo.id,
+  password: `${salt}:${key.toString('hex')}`,
   created_at: NOW,
   updated_at: NOW,
 });
@@ -615,6 +621,7 @@ const ORDER = [
   'events',
   'lessons',
   'user',
+  'account',
   'entitlements',
   'lesson_progress',
   'session_requests',
@@ -622,7 +629,6 @@ const ORDER = [
   'orders',
   'order_items',
   'email_log',
-  'verification',
   'analytics_events',
 ];
 const sql = ORDER.flatMap((table) => {
@@ -652,6 +658,5 @@ console.log(ORDER.map((t) => `${t} ${total(t)}`).join(' · '));
 console.log(`
 Site    http://localhost:4321
 Admin   http://localhost:4321/admin
-Member  http://localhost:4321/api/auth/magic-link/verify?token=demo-member&callbackURL=/course
-        (works once; run \`pnpm demo\` again for a fresh link)
+Member  http://localhost:4321/signin  (${demo.email} / ${PASSWORD})
 `);

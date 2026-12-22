@@ -151,6 +151,9 @@ for (const theme of ['light', 'dark'] as const) {
     '/unsubscribe?token=nope',
     '/signin',
     '/signin?error=x',
+    '/signup',
+    '/forgot-password',
+    '/reset-password#token',
   ]) {
     test(`axe: ${path} in ${theme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
