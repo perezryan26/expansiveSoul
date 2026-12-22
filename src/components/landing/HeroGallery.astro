@@ -62,6 +62,7 @@ import { GALLERY } from '../../lib/heroArt';
   const still = prefersReducedMotion();
   let art = GALLERY[0];
   let paths: SVGPathElement[] = [];
+  let looks: string[] = [];
   let frame = { now: 0, v: 0.5, out: 0 };
 
   function draw(now: number) {
@@ -72,16 +73,16 @@ import { GALLERY } from '../../lib/heroArt';
     if (paths.length !== lines.length) {
       paths = lines.map(() => document.createElementNS('http://www.w3.org/2000/svg', 'path'));
       svg.replaceChildren(...paths);
+      looks = [];
     }
     lines.forEach((l, i) => {
       const p = paths[i];
       if (!p) return;
       p.setAttribute('d', l.d);
-      p.style.opacity = l.o.toFixed(3);
-      p.style.strokeWidth = `${l.w ?? 1.5}px`;
-      p.style.setProperty('--c', `${((l.c ?? 0) * 100).toFixed(1)}%`);
+      // Only touch styles that changed: each write costs a style recalculation.
+      const look = `opacity:${l.o.toFixed(2)};stroke-width:${(l.w ?? 1.5).toFixed(2)}px;--c:${((l.c ?? 0) * 100).toFixed(1)}%${l.lit ? `;stroke:url(#${l.lit.paint})` : ''}`;
+      if (looks[i] !== look) p.style.cssText = looks[i] = look;
       p.toggleAttribute('data-dots', !!l.dots);
-      p.style.stroke = l.lit ? `url(#${l.lit.paint})` : '';
       if (l.lit?.paint === 'lit')
         for (const s of stops) {
           const at = (l.lit.front + Number(s.dataset.at)) / 320;
@@ -122,7 +123,18 @@ import { GALLERY } from '../../lib/heroArt';
   });
 
   pick(new URLSearchParams(location.search).get('art') ?? sessionStorage.getItem('hero-art'));
-  if (!still) onFrame(draw);
+  // Off screen it stops completely, so reading the rest of the page costs nothing.
+  if (!still) {
+    let stop: (() => void) | null = null;
+    new IntersectionObserver((entries) => {
+      const visible = entries.at(-1)?.isIntersecting;
+      if (visible) stop ??= onFrame(draw);
+      else {
+        stop?.();
+        stop = null;
+      }
+    }).observe(document.querySelector('.stage') as HTMLElement);
+  }
 </script>
 
 <style>

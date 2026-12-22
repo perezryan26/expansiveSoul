@@ -37,6 +37,17 @@ test.describe('hero animation', () => {
     await expect(page.locator('.art')).toHaveAttribute('data-art', 'tide');
   });
 
+  test('stops while scrolled out of view, then picks up again', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(500);
+    const parked = await line(page);
+    await page.waitForTimeout(500);
+    expect(await line(page)).toBe(parked);
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(() => line(page)).not.toBe(parked);
+  });
+
   test('stays still with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
