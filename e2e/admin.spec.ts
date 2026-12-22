@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import {
   accessJwt,
   settled,
@@ -340,4 +340,62 @@ test('admin initial JS stays within budget (SPEC §13: ≤150 KB gz)', async ({ 
   for (const url of urls) bytes += gzipSync(await (await page.request.get(url)).body()).length;
   expect(urls.length).toBeGreaterThan(0);
   expect(bytes).toBeLessThanOrEqual(150 * 1024);
+});
+
+test.describe('sign out', () => {
+  const MIN = 60_000;
+  /** Open the admin on a fake clock, with Access's logout endpoint stubbed. */
+  async function open(page: Page) {
+    const logouts: string[] = [];
+    await page.route('**/cdn-cgi/access/logout*', (r) => {
+      logouts.push(new URL(r.request().url()).searchParams.get('returnTo') ?? '');
+      return r.fulfill({ contentType: 'text/html', body: 'Access logout page' });
+    });
+    await page.setExtraHTTPHeaders(adminHeaders());
+    await page.clock.install();
+    await page.goto('/admin/requests');
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    return logouts;
+  }
+  const warning = (page: Page) => page.getByRole('dialog', { name: 'Still there?' });
+
+  test('the button ends the Access session', async ({ page }) => {
+    const logouts = await open(page);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByText('Access logout page')).toBeVisible();
+    expect(logouts).toEqual(['http://localhost:8787/']);
+  });
+
+  test('30 idle minutes sign out, after a warning; activity resets the clock', async ({ page }) => {
+    const logouts = await open(page);
+    await page.clock.fastForward(20 * MIN);
+    await page.keyboard.press('Shift');
+    await page.clock.fastForward(20 * MIN);
+    await expect(warning(page)).toBeHidden();
+    await page.clock.fastForward(9.5 * MIN);
+    await expect(warning(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Stay signed in' }).click();
+    await expect(warning(page)).toBeHidden();
+    await page.clock.fastForward(29.5 * MIN);
+    await expect(warning(page)).toBeVisible();
+    expect(logouts).toEqual([]);
+    await page.clock.fastForward(MIN);
+    await expect(page.getByText('Access logout page')).toBeVisible();
+    expect(logouts).toHaveLength(1);
+  });
+
+  test('waking after 30 minutes signs out; old activity never blocks a new sign-in', async ({
+    page,
+  }) => {
+    const logouts = await open(page);
+    await page.evaluate((t) => localStorage.setItem('es.admin_active', String(t)), 1000);
+    await page.reload();
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    await page.clock.runFor(2000);
+    expect(logouts).toEqual([]);
+    // The first thing after a long sleep is activity: it must not revive the session.
+    await page.clock.setSystemTime(Date.now() + 45 * MIN);
+    await page.keyboard.press('Shift');
+    await expect(page.getByText('Access logout page')).toBeVisible();
+  });
 });

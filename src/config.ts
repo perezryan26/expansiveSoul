@@ -19,3 +19,7 @@ export const MEMBER_DISCOUNT_PCT = 10;
 /** Cart limits: distinct lines (they ride in Checkout metadata) and units per line. */
 export const CART_MAX_LINES = 10;
 export const CART_MAX_QTY = 10;
+
+/** Admin signs out after this long without activity; a warning shows for the last stretch. */
+export const ADMIN_IDLE_MS = 30 * 60_000;
+export const ADMIN_IDLE_WARN_MS = 60_000;
