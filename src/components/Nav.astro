@@ -127,22 +127,41 @@ const current = (href: string) =>
     z-index: 50;
     border-bottom: 1px solid var(--border);
   }
-  /* iOS Safari fills the status bar with a flat colour when a bar with its own background is
-     stuck to the top. Move the glass to a layer that reaches up behind it instead. */
+  /* iOS 26 Safari fills the status bar with a flat colour when a full-width fixed or sticky box
+     sits at the top edge, unless that box is taller than the viewport (WebKit's
+     LocalFrameView::fixedContainerEdges). So the box reaches a screen's height above the page,
+     and the glass moves to a layer over the visible part. Above it, blur alone (no tint) lets
+     the background through and keeps text scrolling past from clashing with the clock. */
   @supports (-webkit-touch-callout: none) {
     .nav {
+      --above: 110lvh;
+      top: calc(-1 * var(--above));
+      margin-top: calc(-1 * var(--above));
+      padding-top: var(--above);
       background: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+      pointer-events: none;
     }
-    .nav::before {
+    .nav-inner {
+      pointer-events: auto;
+    }
+    .nav::before,
+    .nav::after {
       content: '';
       position: absolute;
-      inset: -120px 0 0;
+      inset: var(--above) 0 0;
       z-index: -1;
       background: var(--glass);
       -webkit-backdrop-filter: saturate(180%) blur(20px);
       backdrop-filter: saturate(180%) blur(20px);
+    }
+    .nav::after {
+      top: calc(var(--above) - 120px);
+      bottom: calc(100% - var(--above));
+      background: none;
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
     }
   }
   .nav-inner {
