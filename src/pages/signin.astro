@@ -16,6 +16,9 @@ export const prerender = true;
         </div>
         <SignInForm client:load siteKey={env.PUBLIC_TURNSTILE_SITE_KEY} />
       </div>
+      <a class="caption admin-link" href="/admin" rel="nofollow">
+        Admin sign in
+      </a>
     </div>
   </section>
 </Base>
@@ -30,6 +33,17 @@ export const prerender = true;
     max-width: 440px;
     padding: clamp(var(--s-6), 4vw, var(--s-8));
     margin-inline: auto;
+  }
+  .admin-link {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    margin: var(--s-3) auto 0;
+    text-decoration: none;
+  }
+  .admin-link:hover {
+    text-decoration: underline;
   }
   .auth-card :global(.btn-lg) {
     width: 100%;
