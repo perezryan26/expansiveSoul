@@ -1,0 +1,111 @@
+---
+// Decorative line drawings of a breath: up is in, down is out, flat is a hold.
+// Each shape is a list of [width, height 0..1] moves along a 240-wide line.
+const SHAPES = {
+  // Homepage steps: quick breaths settle, an even rhythm, then stillness.
+  arrive: [
+    [10, 0.8],
+    [11, 0.15],
+    [13, 0.95],
+    [15, 0.2],
+    [20, 0.75],
+    [25, 0.25],
+    [32, 0.65],
+    [38, 0.35],
+    [68, 0.5],
+  ],
+  breathe: [
+    [29, 1],
+    [29, 0],
+    [29, 1],
+    [29, 0],
+    [29, 1],
+    [29, 0],
+    [29, 1],
+    [29, 0.5],
+  ],
+  return: [
+    [24, 1],
+    [28, 0.1],
+    [28, 0.8],
+    [30, 0.28],
+    [30, 0.6],
+    [32, 0.5],
+    [60, 0.5],
+  ],
+  // Lessons: a longer exhale (4-6-2), box breathing (4-4-4-4), small breaths through a day.
+  arriving: [
+    [38, 1],
+    [58, 0],
+    [20, 0],
+    [38, 1],
+    [58, 0],
+    [20, 0],
+  ],
+  'box-breathing': [
+    [29, 1],
+    [29, 1],
+    [29, 0],
+    [29, 0],
+    [29, 1],
+    [29, 1],
+    [29, 0],
+    [29, 0],
+  ],
+  'everyday-practice': [
+    [34, 0.2],
+    [14, 0.8],
+    [18, 0.2],
+    [40, 0.2],
+    [14, 0.8],
+    [18, 0.2],
+    [40, 0.2],
+    [14, 0.8],
+    [18, 0.2],
+    [22, 0.2],
+  ],
+} satisfies Record<string, [number, number][]>;
+
+interface Props {
+  shape: string;
+}
+const moves: [number, number][] = SHAPES[Astro.props.shape as keyof typeof SHAPES] ?? [];
+
+const at = (h: number) => 44 - h * 40;
+let x = 4;
+let y = at(Astro.props.shape === 'everyday-practice' ? 0.2 : 0.5);
+let d = `M${x} ${y}`;
+for (const [w, h] of moves) {
+  const c = w * 0.37; // a cubic this shape is a near-perfect half sine
+  d += `C${+(x + c).toFixed(1)} ${y} ${+(x + w - c).toFixed(1)} ${at(h)} ${x + w} ${at(h)}`;
+  x += w;
+  y = at(h);
+}
+---
+
+{moves.length > 0 && (
+  <svg class="breath-line" viewBox="0 0 244 48" fill="none" aria-hidden="true">
+    <path d={d} />
+    <circle cx={x} cy={y} r="3.5" />
+  </svg>
+)}
+
+<style>
+  .breath-line {
+    display: block;
+    width: 100%;
+    max-width: 244px;
+    height: auto;
+    /* The line fades in from the left; the dot is where the breath is now. */
+    mask-image: linear-gradient(to right, transparent, #000 30%);
+  }
+  path {
+    stroke: var(--text-muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  circle {
+    fill: var(--accent);
+  }
+</style>
