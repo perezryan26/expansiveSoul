@@ -3,7 +3,10 @@
 import type { APIContext, MiddlewareNext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { env, waitUntil } from 'cloudflare:workers';
+import { getDb } from './db';
+import { accessLogout } from './lib/accessLogout';
 import { verifyAccessJwt } from './server/access';
+import { touchAdminSession } from './server/adminSession';
 import { log } from './server/log';
 import { CACHED } from './server/pageCache';
 
@@ -37,9 +40,10 @@ const route = async (
   // Admin (SPEC §9.1): Access guards the edge; we verify its JWT too. `astro dev` only:
   // no Access in front, so it's open locally (never in a build).
   if (ADMIN.test(url.pathname)) {
+    const token = request.headers.get('cf-access-jwt-assertion');
     const email = import.meta.env.DEV
       ? 'dev@localhost'
-      : await verifyAccessJwt(request.headers.get('cf-access-jwt-assertion'), {
+      : await verifyAccessJwt(token, {
           teamDomain: env.CF_ACCESS_TEAM_DOMAIN,
           aud: env.CF_ACCESS_AUD,
           jwks: env.CF_ACCESS_JWKS,
@@ -50,6 +54,19 @@ const route = async (
         status: 401,
         headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain' },
       });
+    }
+    // Idle too long: the token is still valid, so end the Access session as well.
+    if (token && !import.meta.env.DEV && !(await touchAdminSession(getDb(env.DB), token))) {
+      log('info', 'admin.idle', { route: url.pathname });
+      return url.pathname.startsWith('/api/')
+        ? Response.json(
+            { ok: false, error: 'idle' },
+            { status: 401, headers: { 'Cache-Control': 'no-store' } },
+          )
+        : new Response(null, {
+            status: 302,
+            headers: { 'Cache-Control': 'no-store', Location: accessLogout(url.origin) },
+          });
     }
     locals.adminEmail = email;
     const res = await next();

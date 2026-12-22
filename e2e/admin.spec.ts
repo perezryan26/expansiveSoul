@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import {
@@ -397,5 +398,33 @@ test.describe('sign out', () => {
     await page.clock.setSystemTime(Date.now() + 45 * MIN);
     await page.keyboard.press('Shift');
     await expect(page.getByText('Access logout page')).toBeVisible();
+  });
+
+  test('the server refuses an idle session even with a valid token', async ({ request }) => {
+    const headers = { 'cf-access-jwt-assertion': accessJwt() };
+    const get = (path: string) => request.get(path, { headers, maxRedirects: 0 });
+    expect((await get('/api/admin/requests')).status()).toBe(200);
+    const id = createHash('sha256').update(headers['cf-access-jwt-assertion']).digest('hex');
+    // Same token, last used 40 minutes ago (and issued before that).
+    const old = accessJwt({ iat: Math.floor(Date.now() / 1000) - 40 * 60 });
+    query(`UPDATE admin_sessions SET last_seen_at = last_seen_at - ${40 * MIN},
+      id = '${createHash('sha256').update(old).digest('hex')}' WHERE id = '${id}'`);
+    headers['cf-access-jwt-assertion'] = old;
+    expect((await get('/api/admin/requests')).status()).toBe(401);
+    const page = await get('/admin/requests');
+    expect(page.status()).toBe(302);
+    expect(page.headers().location).toContain('/cdn-cgi/access/logout?returnTo=');
+  });
+
+  test('activity is reported to the server; a refusal signs out', async ({ page }) => {
+    const logouts = await open(page);
+    const ping = page.waitForResponse('**/api/admin/ping');
+    await page.keyboard.press('Shift');
+    expect((await ping).status()).toBe(204);
+    await page.route('**/api/admin/ping', (r) => r.fulfill({ status: 401, json: {} }));
+    await page.clock.fastForward(2 * MIN);
+    await page.keyboard.press('Shift');
+    await expect(page.getByText('Access logout page')).toBeVisible();
+    expect(logouts).toHaveLength(1);
   });
 });

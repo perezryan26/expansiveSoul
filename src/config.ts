@@ -23,3 +23,5 @@ export const CART_MAX_QTY = 10;
 /** Admin signs out after this long without activity; a warning shows for the last stretch. */
 export const ADMIN_IDLE_MS = 30 * 60_000;
 export const ADMIN_IDLE_WARN_MS = 60_000;
+/** While active, the browser tells the server at most this often. */
+export const ADMIN_PING_MS = 60_000;

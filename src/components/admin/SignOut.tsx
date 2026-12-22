@@ -1,9 +1,10 @@
 // Sign out of Cloudflare Access, by hand or after ADMIN_IDLE_MS without activity.
-// ponytail: idle is tracked in the browser, so it guards an unattended screen, not a stolen
-// token; the Access session duration is the hard limit.
+// The server enforces the same limit (src/server/adminSession.ts); this side warns first,
+// leaves the page, and reports activity that makes no requests (reading, typing).
 import { LogOut } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { ADMIN_IDLE_MS, ADMIN_IDLE_WARN_MS } from '../../config';
+import { useEffect, useRef, useState } from 'react';
+import { ADMIN_IDLE_MS, ADMIN_IDLE_WARN_MS, ADMIN_PING_MS } from '../../config';
+import { accessLogout } from '../../lib/accessLogout';
 import Sheet from '../ui/Sheet';
 
 /** Last activity (epoch ms), shared by every admin tab. Removed on sign-out. */
@@ -17,10 +18,15 @@ export default function SignOut({ signedInAt }: { signedInAt: number }) {
 
   const signOut = () => {
     localStorage.removeItem(KEY);
-    location.assign(
-      signedInAt
-        ? `/cdn-cgi/access/logout?returnTo=${encodeURIComponent(`${location.origin}/`)}`
-        : '/',
+    location.assign(signedInAt ? accessLogout(location.origin) : '/');
+  };
+
+  const pinged = useRef(0);
+  const ping = () => {
+    pinged.current = Date.now();
+    fetch('/api/admin/ping', { method: 'POST' }).then(
+      (r) => r.status === 401 && signOut(),
+      () => {}, // offline: the next ping retries
     );
   };
 
@@ -40,8 +46,9 @@ export default function SignOut({ signedInAt }: { signedInAt: number }) {
     const onActivity = () => {
       const idle = idleMs();
       // Once the warning is due, only an explicit "Stay signed in" counts.
-      if (idle >= ADMIN_IDLE_MS - ADMIN_IDLE_WARN_MS) check();
-      else if (idle > 1000) stayActive();
+      if (idle >= ADMIN_IDLE_MS - ADMIN_IDLE_WARN_MS) return check();
+      if (idle > 1000) stayActive();
+      if (Date.now() - pinged.current >= ADMIN_PING_MS) ping();
     };
     check();
     const timer = setInterval(check, 1000);
@@ -59,6 +66,7 @@ export default function SignOut({ signedInAt }: { signedInAt: number }) {
 
   const stay = () => {
     stayActive();
+    ping();
     setWarning(false);
   };
 
