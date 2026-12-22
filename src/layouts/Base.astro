@@ -120,7 +120,8 @@ const organization = {
         top: var(--s-2);
         left: var(--s-2);
         z-index: 100;
-        transform: translateY(-200%);
+        /* Well clear of the top: iOS shows the area just above the page, behind the clock. */
+        transform: translateY(-300px);
       }
       .skip-link:focus-visible {
         transform: none;
