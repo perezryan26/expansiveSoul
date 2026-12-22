@@ -23,6 +23,7 @@ pnpm lhci                    # Lighthouse CI against a built site; asserts §13 
 pnpm db:generate             # drizzle-kit: schema change in src/db/schema.ts → new SQL in drizzle/
 pnpm db:migrate:local        # apply drizzle/ migrations to local D1
 pnpm db:seed:local           # idempotent seed (scripts/seed.sql; dates relative to now)
+pnpm demo                    # astro dev on made-up data (scripts/demo.mjs) in its own local DB, .wrangler/demo; prints a member sign-in link
 pnpm email:dev               # React Email preview of src/emails on :3030
 stripe listen --forward-to localhost:4321/api/stripe/webhook   # real test-mode events (needs sk_test key in .dev.vars)
 node scripts/og-image.mjs    # re-render static share images into public/og/
