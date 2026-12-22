@@ -95,6 +95,13 @@ export const rateLimits = sqliteTable('rate_limits', {
   expiresAt: ms('expires_at').notNull(),
 });
 
+/** Admin idle timeout: when each Access session was last used. */
+export const adminSessions = sqliteTable('admin_sessions', {
+  /** SHA-256 of the Access token. Never the token. */
+  id: text('id').primaryKey(),
+  lastSeenAt: ms('last_seen_at').notNull(),
+});
+
 export const emailLog = sqliteTable(
   'email_log',
   {

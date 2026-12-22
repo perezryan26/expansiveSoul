@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import Toaster from '../ui/Toaster';
+import SignOut from './SignOut';
 import { SECTIONS, type Section, type SectionProps } from './sections';
 import { Loading } from './ui';
 import './admin.css';
@@ -41,11 +42,13 @@ interface Props {
   section: Section;
   badges: { requests: number; orders: number; emailFailures: number; webhookFailures: number };
   email: string;
+  /** When Access issued this session (epoch ms). */
+  signedInAt: number;
   /** Astro slot: the shared theme toggle. */
   theme?: ReactNode;
 }
 
-export default function AdminApp({ section: initial, badges, email, theme }: Props) {
+export default function AdminApp({ section: initial, badges, email, signedInAt, theme }: Props) {
   const [section, setSection] = useState(initial);
   const [query, setQuery] = useState('');
   const [tools, setTools] = useState<HTMLElement | null>(null);
@@ -161,6 +164,7 @@ export default function AdminApp({ section: initial, badges, email, theme }: Pro
               ⌘K
             </kbd>
           </label>
+          <SignOut signedInAt={signedInAt} />
         </header>
         <div className="admin-content" id="admin-content">
           <Suspense fallback={<Loading />}>

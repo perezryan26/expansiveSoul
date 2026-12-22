@@ -15,6 +15,7 @@ import {
   webhookFailures,
 } from '../../db/schema';
 import Base from '../../layouts/Base.astro';
+import { issuedAt } from '../../server/access';
 
 const path = (Astro.params.path ?? '').replace(/\/$/, '');
 if (path === '') return Astro.redirect('/admin/requests');
@@ -66,6 +67,7 @@ const badges = {
     section={path as Section}
     badges={badges}
     email={Astro.locals.adminEmail ?? ''}
+    signedInAt={issuedAt(Astro.request.headers.get('cf-access-jwt-assertion'))}
   >
     <ThemeToggle slot="theme" />
   </AdminApp>

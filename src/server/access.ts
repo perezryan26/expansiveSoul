@@ -72,3 +72,7 @@ export async function verifyAccessJwt(
     return null;
   }
 }
+
+/** When a token was issued (epoch ms). Only for tokens `verifyAccessJwt` has accepted; 0 if none. */
+export const issuedAt = (token: string | null) =>
+  token ? (json<{ iat?: number }>(token.split('.')[1] ?? '').iat ?? 0) * 1000 : 0;
