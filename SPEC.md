@@ -289,7 +289,7 @@ Ships almost no JS. Only these get client JS:
 ### 7.1 Products page (`/shop`)
 - A clean grid: image, name, price. Paid users see the member price.
 - **Quick-look:**
-  - **Desktop:** hover-intent (~250 ms) or keyboard focus. The card expands into a floating overlay with an image carousel, description, details (origin, size, weight, notes), quantity and **Add to bag**.
+  - **Desktop:** click, or Enter on a focused card; never on hover. The card expands into a floating overlay with an image carousel, description, details (origin, size, weight, notes), quantity and **Add to bag**.
   - **Touch:** tap opens the same content in a bottom sheet.
   - A "View details" link goes to `/shop/[slug]`.
 - Sold-out products show "Sold out" with add-to-bag disabled. No "only N left" messaging.
@@ -541,7 +541,7 @@ Build in order. Each phase ends with its tests passing and a short summary of wh
 - [ ] Guest checkout works at full price. Paid users automatically get 10% off. Prices and stock are validated server-side.
 - [ ] Shipping (flat, US only) and tax are handled in Stripe Checkout. No address or card data in our DB.
 - [ ] The webhook creates orders, decrements stock, and grants/revokes course access. Replayed events are ignored.
-- [ ] Quick-look works via hover, keyboard focus and the touch bottom sheet.
+- [ ] Quick-look works via click, keyboard and the touch bottom sheet, and never opens on hover.
 - [ ] Paid lessons and signed video URLs are inaccessible without an entitlement (test via direct URL).
 - [ ] Course progress and responses persist across devices. "Continue where you left off" works.
 - [ ] The health acknowledgement appears before the first breath exercise.

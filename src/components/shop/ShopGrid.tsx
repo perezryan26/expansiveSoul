@@ -9,30 +9,20 @@ import PriceTag from './PriceTag';
 import ProductInfo from './ProductInfo';
 import type { ShopProduct } from './types';
 
-const HOVER_INTENT_MS = 250;
-type Open = {
-  product: ShopProduct;
-  card: HTMLElement;
-  mode: 'anchored' | 'sheet';
-  byHover: boolean;
-};
+type Open = { product: ShopProduct; card: HTMLElement; mode: 'anchored' | 'sheet' };
 
 /**
- * Product grid + quick-look (SPEC §7.1). Desktop: hover-intent or the "Quick look" button
- * opens an overlay grown from the card. Touch: tapping a card opens a bottom sheet.
+ * Product grid + quick-look (SPEC §7.1). Activating a card opens it: an overlay grown from the
+ * card for mouse and keyboard, a bottom sheet for touch. The link still works for new tabs.
  */
 export default function ShopGrid({ products }: { products: ShopProduct[] }) {
   const me = useMe();
   const member = !!me?.isPaid;
   const [open, setOpen] = useState<Open | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const hover = useRef<number | undefined>(undefined);
   const lastPointer = useRef('mouse');
-  // After closing, the pointer may still be over the card: don't reopen until it leaves.
-  const suppressed = useRef<Element | null>(null);
 
   const show = (o: Open) => {
-    clearTimeout(hover.current);
     setOpen(o);
     track('product_quickview', { product: o.product.slug });
   };
@@ -58,16 +48,7 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
     );
   }, [open]);
 
-  // Set before the dialog disappears: the pointer can re-enter the card underneath before the
-  // async `close` event, and its hover timer would reopen the quick-look.
-  const suppress = () => {
-    clearTimeout(hover.current);
-    suppressed.current = open?.card ?? null;
-  };
-  const close = () => {
-    suppress();
-    dialog.current?.close();
-  };
+  const close = () => dialog.current?.close();
 
   return (
     <>
@@ -77,30 +58,19 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
             key={p.id}
             class="product-card"
             onPointerDown={(e) => (lastPointer.current = e.pointerType)}
-            onPointerEnter={(e) => {
-              const card = e.currentTarget;
-              if (e.pointerType !== 'mouse' || suppressed.current === card) return;
-              hover.current = window.setTimeout(
-                () => show({ product: p, card, mode: 'anchored', byHover: true }),
-                HOVER_INTENT_MS,
-              );
-            }}
-            onPointerLeave={(e) => {
-              clearTimeout(hover.current);
-              if (suppressed.current === e.currentTarget) suppressed.current = null;
-            }}
           >
             <a
               class="product-link"
               href={`/shop/${p.slug}`}
+              aria-haspopup="dialog"
               onClick={(e) => {
-                if (lastPointer.current !== 'touch') return;
+                // New tab, new window, download: leave those to the browser.
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                 e.preventDefault();
                 show({
                   product: p,
                   card: e.currentTarget.parentElement as HTMLElement,
-                  mode: 'sheet',
-                  byHover: false,
+                  mode: lastPointer.current === 'touch' ? 'sheet' : 'anchored',
                 });
               }}
             >
@@ -120,22 +90,6 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
             <div class="product-meta">
               <PriceTag cents={p.priceCents} member={member} />
               {p.maxQty < 1 && <span class="badge">Sold out</span>}
-              <button
-                type="button"
-                class="btn btn-secondary quicklook-btn"
-                aria-haspopup="dialog"
-                aria-label={`Quick look: ${p.name}`}
-                onClick={(e) =>
-                  show({
-                    product: p,
-                    card: e.currentTarget.closest('li') as HTMLElement,
-                    mode: 'anchored',
-                    byHover: false,
-                  })
-                }
-              >
-                Quick look
-              </button>
             </div>
           </li>
         ))}
@@ -145,14 +99,8 @@ export default function ShopGrid({ products }: { products: ShopProduct[] }) {
         ref={dialog}
         class={`sheet quicklook${open?.mode === 'anchored' ? ' anchored' : ''}`}
         aria-labelledby="ql-title"
-        onCancel={suppress}
-        onClose={() => {
-          suppress();
-          setOpen(null);
-        }}
+        onClose={() => setOpen(null)}
         onClick={(e) => e.target === e.currentTarget && close()}
-        // Opened by hovering: leaving the overlay closes it.
-        onPointerLeave={(e) => open?.byHover && e.pointerType === 'mouse' && close()}
       >
         {open && (
           <>
