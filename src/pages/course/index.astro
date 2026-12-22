@@ -5,6 +5,7 @@
 import { env, waitUntil } from 'cloudflare:workers';
 import { ArrowRight, Check, Play } from '@lucide/astro';
 import { desc, eq } from 'drizzle-orm';
+import BreathLine from '../../components/BreathLine.astro';
 import VideoBlock from '../../components/course/VideoBlock';
 import LockBadge from '../../components/ui/LockBadge';
 import ProgressRing from '../../components/ui/ProgressRing';
@@ -219,6 +220,7 @@ const ld = {
                     </span>
                     {open ? <span class="badge">Free preview</span> : <LockBadge />}
                   </div>
+                  <BreathLine shape={l.slug} />
                   <h3 class="h3">{l.title}</h3>
                   <p class="muted">{l.outcome}</p>
                   <ul class="outline caption" aria-label={`Lesson ${i + 1} outline`}>

@@ -3,6 +3,7 @@
 // what is this → why it matters → what it feels like → how to try it → what to know.
 import { env } from 'cloudflare:workers';
 import { ArrowRight } from '@lucide/astro';
+import BreathLine from '../components/BreathLine.astro';
 import SessionRequestForm from '../components/forms/SessionRequestForm';
 import EventsSection from '../components/landing/EventsSection.astro';
 // Pre-sized: this page is rendered per request, so Astro's <Image> can't resize it.
@@ -17,14 +18,17 @@ import { REPLY_WINDOW_DAYS } from '../lib/site';
 const steps = [
   {
     title: 'Arrive',
+    line: 'arrive',
     body: 'You settle in and get comfortable: sitting or lying down, eyes open or closed. Whatever feels right.',
   },
   {
     title: 'Breathe',
+    line: 'breathe',
     body: 'A voice guides you through a slow, steady rhythm. You follow at your own pace. There’s nothing to get right.',
   },
   {
     title: 'Return',
+    line: 'return',
     body: 'Your breath finds its own rhythm again, and you take a quiet moment before you move on.',
   },
 ];
@@ -96,6 +100,7 @@ const faq = [
             <span class="step-n tabular" aria-hidden="true">
               0{i + 1}
             </span>
+            <BreathLine shape={s.line} />
             <h3 class="h3">{s.title}</h3>
             <p class="muted">{s.body}</p>
           </li>
@@ -263,6 +268,7 @@ const faq = [
   }
   .step {
     display: grid;
+    align-content: start;
     gap: var(--s-3);
     padding-top: var(--s-6);
     border-top: 1px solid var(--border-strong);
