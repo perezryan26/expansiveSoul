@@ -248,8 +248,8 @@ Ships almost no JS. Only these get client JS:
 
 **Section order:**
 1. **Hero:** headline + one line + **"Take one breath with us"** + CTA.
-   - Above the headline, a line heart sends waves outward. They reach further on the inhale and gather on the exhale (blue in light, purple in dark). Reduced motion: a still drawing.
-   - On click, the heart moves to the middle and the background runs one guided cycle (inhale → hold → exhale).
+   - Behind the copy, a large line heart holds the message and sends waves outward. They reach further on the inhale and gather on the exhale (blue in light, purple in dark). Reduced motion: a still drawing.
+   - On click, the copy fades, leaving the heart, and the background runs one guided cycle (inhale → hold → exhale).
    - A thin progress ring and soft cues accompany it ("Breathe in…", "Hold…", "Let it go…").
    - Afterwards, it returns to ambient breathing and the CTA fades up.
    - Reduced motion: text cues only.

@@ -40,7 +40,7 @@ import BreathHeart from './BreathHeart.astro';
       ></circle>
     </svg>
   </div>
-  <!-- Cues are spoken politely and shown large under the ring. -->
+  <!-- Cues are spoken politely and shown large in the centre. -->
   <p class="cue h2" aria-live="polite" data-cue></p>
 </section>
 
@@ -60,7 +60,6 @@ import BreathHeart from './BreathHeart.astro';
   const button = hero.querySelector('[data-one-breath]') as HTMLButtonElement;
   const cue = hero.querySelector('[data-cue]') as HTMLElement;
   const ring = hero.querySelector('.ring-value') as SVGCircleElement;
-  const heart = hero.querySelector('.heart') as SVGElement;
   const CUES = {
     inhale: 'Breathe in…',
     holdTop: 'Hold…',
@@ -77,7 +76,6 @@ import BreathHeart from './BreathHeart.astro';
   function finish() {
     hero.dataset.state = 'done';
     setCue('');
-    heart.style.transform = '';
     button.textContent = 'Breathe again';
     // Hand focus back to the button so keyboard users keep their place.
     button.focus({ preventScroll: true });
@@ -100,13 +98,6 @@ import BreathHeart from './BreathHeart.astro';
       return;
     }
 
-    // The heart moves to the middle and grows to fill the ring.
-    const box = heart.getBoundingClientRect();
-    const mid = hero.getBoundingClientRect();
-    const dy = mid.top + mid.height / 2 - (box.top + box.height / 2);
-    const ringWidth = (ring.ownerSVGElement ?? ring).getBoundingClientRect().width;
-    heart.style.transform = `translateY(${dy}px) scale(${(ringWidth * 0.82) / box.width})`;
-
     // Let the background settle into the guided cycle before the first cue.
     const start = startGuided(P);
     const stop = onFrame((now) => {
@@ -125,28 +116,38 @@ import BreathHeart from './BreathHeart.astro';
 
 <style>
   .hero {
-    --ring: min(72vmin, 420px);
+    /* The heart's radius is 17% of its box: wide enough to hold the headline, or the screen. */
+    --heart: calc(min(47vw, 49svh, 430px) / 0.17);
     position: relative;
     display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: var(--s-8);
+    place-items: center;
     min-height: calc(100svh - var(--nav-h));
-    padding-block: var(--s-8);
+    padding-block: var(--s-16);
+    overflow: clip;
     text-align: center;
   }
-  /* As big as the copy leaves room for, so the buttons stay on the first screen. */
+  /* Behind the copy, which sits inside it. */
   .hero :global(.heart) {
-    width: clamp(130px, 100svh - 540px, 340px);
-    height: auto;
-    transition: transform 900ms var(--ease);
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--heart);
+    height: var(--heart);
+    max-width: none;
+    margin: calc(var(--heart) / -2);
   }
-  @media (min-width: 768px) {
+  /* Phones: wider than the screen and a little higher, so the notch clears the headline and
+     the tip clears the note. Lines cross the buttons' column here, so they're softer. */
+  @media (max-width: 599px) {
+    .hero {
+      --heart: calc(78vw / 0.17);
+    }
     .hero :global(.heart) {
-      width: clamp(130px, 100svh - 480px, 380px);
+      top: calc(50% - 13vw);
+      opacity: 0.7;
     }
   }
   .hero-copy {
+    position: relative;
     display: grid;
     justify-items: center;
     gap: var(--s-6);
@@ -181,7 +182,7 @@ import BreathHeart from './BreathHeart.astro';
     transition: opacity var(--dur-3) var(--ease);
   }
   .guide-ring {
-    width: var(--ring);
+    width: min(56vmin, 420px);
     height: auto;
     transform: rotate(-90deg);
     overflow: visible;
@@ -199,9 +200,7 @@ import BreathHeart from './BreathHeart.astro';
     stroke-linecap: round;
     stroke-width: 0.5;
   }
-  /* Under the ring, clear of the lines. */
   .cue {
-    transform: translateY(calc(var(--ring) / 2 + var(--s-8)));
     font-weight: 500;
     letter-spacing: -0.02em;
   }
