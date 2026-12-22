@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { DUMMY_TOKEN, query } from './db';
+import { DUMMY_TOKEN, query, settled } from './db';
 
 const unique = (tag: string) =>
   `e2e-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
@@ -20,6 +20,26 @@ test.describe('events', () => {
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(ld.filter((s) => s.includes('"@type":"Event"')).length).toBeGreaterThanOrEqual(3);
     expect(ld.some((s) => s.includes('"@type":"Organization"'))).toBe(true);
+  });
+});
+
+test.describe('hero heart', () => {
+  const wave = (page: import('@playwright/test').Page) =>
+    page.locator('.heart .wave').first().getAttribute('d');
+
+  test('its waves move', async ({ page }) => {
+    await page.goto('/');
+    const first = await wave(page);
+    await expect.poll(() => wave(page)).not.toBe(first);
+  });
+
+  test('stays still with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await settled(page);
+    const first = await wave(page);
+    await page.waitForTimeout(500);
+    expect(await wave(page)).toBe(first);
   });
 });
 

@@ -1,0 +1,58 @@
+---
+// A line heart with waves flowing out of it, on the shared breath engine (geometry: lib/heart).
+import { heartPath, heartScale, WAVES, waveAt } from '../../lib/heart';
+
+const REST = 0.7; // the still frame: reduced motion, no JS
+---
+
+<svg class="heart" viewBox="-100 -100 200 200" aria-hidden="true">
+  {Array.from({ length: WAVES }, (_, i) => {
+    const { d, opacity } = waveAt(i, 1500, REST);
+    return <path class="wave" d={d} opacity={opacity} />;
+  })}
+  <path class="core" d={heartPath(22)} transform={`scale(${heartScale(REST)})`}></path>
+</svg>
+
+<script>
+  import { breathValue, onFrame, prefersReducedMotion } from '../../lib/breath';
+  import { heartScale, waveAt } from '../../lib/heart';
+
+  const waves = document.querySelectorAll('.heart .wave');
+  const core = document.querySelector('.heart .core') as SVGPathElement;
+  if (!prefersReducedMotion())
+    onFrame((now) => {
+      const v = breathValue(now);
+      core.setAttribute('transform', `scale(${heartScale(v).toFixed(4)})`);
+      waves.forEach((el, i) => {
+        const { d, opacity } = waveAt(i, now, v);
+        el.setAttribute('d', d);
+        el.setAttribute('opacity', String(opacity));
+      });
+    });
+</script>
+
+<style>
+  .heart {
+    --line-2: #38a3e8;
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+  }
+  :global([data-theme='dark']) .heart {
+    --line-2: #d39bf7;
+  }
+  path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .wave:nth-child(even) {
+    stroke: var(--line-2);
+  }
+  .core {
+    fill: color-mix(in srgb, var(--accent) 14%, transparent);
+    stroke-width: 2.25;
+  }
+</style>
