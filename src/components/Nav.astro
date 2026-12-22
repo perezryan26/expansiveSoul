@@ -1,5 +1,5 @@
 ---
-import { Menu, ShoppingBag, UserRound, X } from '@lucide/astro';
+import { Menu, ShoppingBag, UserRound, Wind, X } from '@lucide/astro';
 import { BRAND_NAME } from '../lib/site';
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -17,6 +17,7 @@ const current = (href: string) =>
 <header class="nav glass">
   <nav class="container nav-inner" aria-label="Main">
     <a class="wordmark" href="/">
+      <Wind size={20} stroke-width={1.5} aria-hidden="true" />
       {BRAND_NAME}
     </a>
 
@@ -173,6 +174,7 @@ const current = (href: string) =>
   .wordmark {
     display: inline-flex;
     align-items: center;
+    gap: var(--s-2);
     min-height: 44px;
     font-weight: 600;
     font-size: 1.0625rem;
@@ -248,7 +250,13 @@ const current = (href: string) =>
   .mobile-only {
     display: none;
   }
-  @media (max-width: 860px) {
+  /* The smallest phones have no room for the icon beside the name. */
+  @media (max-width: 335px) {
+    .wordmark :global(svg) {
+      display: none;
+    }
+  }
+  @media (max-width: 910px) {
     /* margin-right: auto spaces the wordmark; a small minimum keeps it on one line on phones. */
     .nav-inner {
       gap: var(--s-2);
