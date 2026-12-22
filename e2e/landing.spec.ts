@@ -195,3 +195,18 @@ test.describe('SEO', () => {
     }
   });
 });
+
+test('sections still appear in browsers without crypto.randomUUID', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined });
+  });
+  const event = page.waitForRequest('**/api/event');
+  await page.goto('/');
+  await event;
+  const section = page.locator('.reveal').last();
+  await section.scrollIntoViewIfNeeded();
+  await expect(section).toHaveClass(/is-visible/);
+  expect(errors).toEqual([]);
+});

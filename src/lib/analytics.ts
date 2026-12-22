@@ -18,7 +18,10 @@ function store(key: string, value?: string) {
 export function sessionId() {
   let id = store(SID) ?? memorySid;
   if (!id) {
-    id = crypto.randomUUID();
+    // randomUUID needs HTTPS and Safari 15.4+; analytics must never break the page without it.
+    id =
+      crypto.randomUUID?.() ??
+      Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join('-');
     memorySid = id;
     store(SID, id);
   }

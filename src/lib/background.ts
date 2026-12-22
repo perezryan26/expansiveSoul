@@ -152,8 +152,8 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: WebGLPr
 
   const resize = () => {
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR);
-    canvas.width = Math.round(innerWidth * dpr);
-    canvas.height = Math.round(innerHeight * dpr);
+    canvas.width = Math.round(canvas.clientWidth * dpr);
+    canvas.height = Math.round(canvas.clientHeight * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
 
