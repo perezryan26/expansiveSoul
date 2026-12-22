@@ -48,24 +48,24 @@
   [data-theme='light'] {
     color-scheme: light;
     --bg-base: #f7f9fc;
-    --blob-1: #bfd7f2;
-    --blob-2: #a9d6d9;
-    --blob-3: #cfe3f7;
-    --blob-4: #d9d4f2;
+    --blob-1: #a6caf8;
+    --blob-2: #a3d9d5;
+    --blob-3: #b9d8fc;
+    --blob-4: #cdbff8;
     --blob-5: #ffffff;
     /* Per-blob opacity in the shader; capped so text keeps AA on every breath frame. */
-    --blob-weights: 0.65 0.5 0.6 0.5 0.8;
+    --blob-weights: 0.7 0.55 0.6 0.6 0.45;
     --surface: rgb(255 255 255 / 0.6);
     --surface-strong: rgb(255 255 255 / 0.82);
     --border: rgb(15 27 45 / 0.08);
     --border-strong: rgb(15 27 45 / 0.16);
     --text: #0f1b2d;
-    --text-muted: #4a5872;
+    --text-muted: #445169;
     --accent: #4f7df3;
     /* Text-safe accent: links and primary buttons (≥4.5:1 over the brightest/darkest frames). */
-    --accent-ink: #2450b8;
+    --accent-ink: #214aad;
     --on-accent: #ffffff;
-    --danger: #b42318;
+    --danger: #a01c12;
     --shadow-tint: 220 40% 30%;
     --glass: rgb(247 249 252 / 0.72);
     --scrim: rgb(15 27 45 / 0.18);
