@@ -134,7 +134,7 @@ export default function DailyChart({ daily }: { daily: Daily }) {
       <details className="an-data">
         <summary>Show daily numbers</summary>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Daily numbers">
-          <table className="table">
+          <table className="table an-days">
             <thead>
               <tr>
                 <th scope="col">Day (UTC)</th>

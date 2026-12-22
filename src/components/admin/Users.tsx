@@ -107,7 +107,7 @@ export default function Users({ query, tools, clearQuery }: SectionProps) {
     );
   else
     body = (
-      <div className="table-wrap">
+      <div className="table-wrap stack-rows">
         <table className="table tbl" style={{ ['--tbl-min' as string]: '720px' }}>
           <caption className="visually-hidden">Users, newest first</caption>
           <thead>
@@ -129,17 +129,17 @@ export default function Users({ query, tools, clearQuery }: SectionProps) {
                   <th scope="row" className="tbl-email">
                     <Email value={u.email} />
                   </th>
-                  <td className="tbl-nowrap">
+                  <td className="tbl-nowrap" data-label="Signed up">
                     <time dateTime={u.createdAt}>{fmtDate(u.createdAt)}</time>
                   </td>
-                  <td>
+                  <td className="stack-status">
                     {u.access ? (
                       <Pill tone="accent">Paid · {u.access === 'stripe' ? 'Stripe' : 'Comp'}</Pill>
                     ) : (
                       <Pill tone="muted">Free</Pill>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Course progress">
                     <span className="tbl-progress">
                       <span className="tbl-bar" aria-hidden="true">
                         <span style={{ transform: `scaleX(${pct / 100})` }} />

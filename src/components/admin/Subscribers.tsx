@@ -94,7 +94,7 @@ export default function Subscribers({ query, tools, clearQuery }: SectionProps) 
     );
   else
     body = (
-      <div className="table-wrap">
+      <div className="table-wrap stack-rows">
         <table className="table tbl" style={{ ['--tbl-min' as string]: '640px' }}>
           <caption className="visually-hidden">Newsletter subscribers, newest first</caption>
           <thead>
@@ -114,15 +114,15 @@ export default function Subscribers({ query, tools, clearQuery }: SectionProps) 
                 <th scope="row" className="tbl-email">
                   <Email value={s.email} />
                 </th>
-                <td>
+                <td className="stack-status">
                   {s.status === 'subscribed' ? (
                     <Pill tone="good">Subscribed</Pill>
                   ) : (
                     <Pill tone="muted">Unsubscribed</Pill>
                   )}
                 </td>
-                <td>{s.source}</td>
-                <td className="tbl-nowrap">
+                <td data-label="Source">{s.source}</td>
+                <td className="tbl-nowrap" data-label="Date">
                   <time dateTime={s.createdAt}>{fmtDate(s.createdAt)}</time>
                 </td>
                 <td>
