@@ -205,7 +205,7 @@ All colors are CSS custom properties under `[data-theme]`. The shader receives t
 - **Motion:**
   - Critically damped springs or `cubic-bezier(.22,1,.36,1)`, 400–700 ms, no overshoot.
   - Scroll reveal: fade + 12px rise, once, `transform`/`opacity` only.
-- **Breath as the system clock:** the primary CTA's faint glow swells on the same cycle as the background (CSS keyframes, transform/opacity). Nothing else pulses.
+- **Breath as the system clock:** the primary CTA's faint glow swells on the same cycle as the background (CSS keyframes, transform/opacity). The hero's line animation follows it too. Nothing else pulses.
 - **Details:** focus rings in `--accent` with a 2px offset; hit targets ≥44px; antialiased text; zero layout shift.
 - **CSS performance:**
   - Animate only `transform`/`opacity`.
@@ -248,7 +248,8 @@ Ships almost no JS. Only these get client JS:
 
 **Section order:**
 1. **Hero:** headline + one line + **"Take one breath with us"** + CTA.
-   - On click, the background runs one guided cycle (inhale → hold → exhale).
+   - Behind the copy, a line animation follows the breath (blue in light, purple in dark), quieter where the words are. Reduced motion: a still drawing. _Temporary:_ several candidates ship with a panel to switch between them until one is chosen.
+   - On click, the copy fades, leaving the animation, and the background runs one guided cycle (inhale → hold → exhale).
    - A thin progress ring and soft cues accompany it ("Breathe in…", "Hold…", "Let it go…").
    - Afterwards, it returns to ambient breathing and the CTA fades up.
    - Reduced motion: text cues only.

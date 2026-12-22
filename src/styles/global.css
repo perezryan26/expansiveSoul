@@ -55,6 +55,7 @@
     --blob-5: #ffffff;
     /* Per-blob opacity in the shader; capped so text keeps AA on every breath frame. */
     --blob-weights: 0.7 0.55 0.6 0.6 0.45;
+    --bg-ceiling: 4; /* off */
     --surface: rgb(255 255 255 / 0.6);
     --surface-strong: rgb(255 255 255 / 0.82);
     --border: rgb(15 27 45 / 0.08);
@@ -81,14 +82,16 @@
     --blob-4: #6e5aa8;
     --blob-5: #b9a8e8;
     --blob-weights: 0.55 0.5 0.4 0.3 0.12;
+    /* Brightness cap in the shader: muted text keeps AA, also on cards, wherever blobs overlap. */
+    --bg-ceiling: 0.055;
     --surface: rgb(255 255 255 / 0.05);
     --surface-strong: rgb(255 255 255 / 0.09);
     --border: rgb(255 255 255 / 0.08);
     --border-strong: rgb(255 255 255 / 0.16);
     --text: #edeaf5;
-    --text-muted: #b3aec6;
+    --text-muted: #c4bfd5;
     --accent: #a78bfa;
-    --accent-ink: #b9a2fc;
+    --accent-ink: #c8b7ff;
     --on-accent: #0b0a12;
     --danger: #ff9b8f;
     --shadow-tint: 260 60% 4%;

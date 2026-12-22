@@ -1,8 +1,10 @@
 ---
 // 1. What is this? Experience before explanation (SPEC §4, §6).
+import HeroGallery from './HeroGallery.astro';
 ---
 
 <section class="hero" data-state="idle" aria-labelledby="hero-title">
+  <HeroGallery />
   <div class="container hero-copy">
     <h1 id="hero-title" class="display">
       Come back to your <span class="serif">breath</span>.
@@ -119,9 +121,11 @@
     place-items: center;
     min-height: calc(100svh - var(--nav-h));
     padding-block: var(--s-16);
+    overflow: clip;
     text-align: center;
   }
   .hero-copy {
+    position: relative;
     display: grid;
     justify-items: center;
     gap: var(--s-6);

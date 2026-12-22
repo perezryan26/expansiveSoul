@@ -1,0 +1,246 @@
+---
+// TEMPORARY: the hero animations still in the running, with a panel to switch between them.
+// Deployed on purpose. Once one is chosen, remove the panel and the others in lib/heroArt.ts.
+import { GALLERY } from '../../lib/heroArt';
+---
+
+<div class="stage" aria-hidden="true">
+  <svg class="art" viewBox="-100 -100 200 200" data-art="practice"></svg>
+  <!-- The primary color spreading from the centre: the stops move with the pulse (radius 320 units). -->
+  <svg class="paints" width="0" height="0">
+    <defs>
+      <radialGradient
+        id="lit"
+        gradientUnits="userSpaceOnUse"
+        cx="0"
+        cy="0"
+        r="320"
+        gradientTransform="scale(1 0.769)"
+      >
+        <stop data-at="-40" stop-color="var(--lit)"></stop>
+        <stop data-at="0" stop-color="var(--lit-hot)"></stop>
+        <stop data-at="22" stop-color="var(--lit-hot)" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient
+        id="glow"
+        gradientUnits="userSpaceOnUse"
+        cx="0"
+        cy="0"
+        r="320"
+        gradientTransform="scale(1 0.769)"
+      >
+        <stop data-at="-70" stop-color="var(--lit)" stop-opacity="0.25"></stop>
+        <stop data-at="-4" stop-color="var(--lit-hot)"></stop>
+        <stop data-at="24" stop-color="var(--lit-hot)" stop-opacity="0"></stop>
+      </radialGradient>
+    </defs>
+  </svg>
+</div>
+
+<div class="picker" role="group" aria-label="Hero animation (temporary)">
+  <div class="picker-scroll">
+    {GALLERY.map((g) => (
+      <button type="button" data-pick={g.id} aria-pressed="false">
+        {g.name}
+      </button>
+    ))}
+  </div>
+  <button type="button" class="picker-hide" data-hide aria-expanded="true">
+    Hide
+  </button>
+</div>
+
+<script>
+  import { breathValue, onFrame, prefersReducedMotion } from '../../lib/breath';
+  import { GALLERY, nextFrame } from '../../lib/heroArt';
+
+  const svg = document.querySelector('.art') as SVGSVGElement;
+  const picker = document.querySelector('.picker') as HTMLElement;
+  const hide = picker.querySelector('[data-hide]') as HTMLButtonElement;
+  const stops = [...document.querySelectorAll<SVGStopElement>('.paints stop')];
+  const buttons = [...picker.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+  const still = prefersReducedMotion();
+  let art = GALLERY[0];
+  let paths: SVGPathElement[] = [];
+  let frame = { now: 0, v: 0.5, out: 0 };
+
+  function draw(now: number) {
+    if (!art) return;
+    // Reduced motion: one still, from a calm moment.
+    frame = still ? { now: 13_000, v: 0.8, out: 0 } : nextFrame(frame, now, breathValue(now));
+    const lines = art.draw(frame);
+    if (paths.length !== lines.length) {
+      paths = lines.map(() => document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      svg.replaceChildren(...paths);
+    }
+    lines.forEach((l, i) => {
+      const p = paths[i];
+      if (!p) return;
+      p.setAttribute('d', l.d);
+      p.style.opacity = l.o.toFixed(3);
+      p.style.strokeWidth = `${l.w ?? 1.5}px`;
+      p.style.setProperty('--c', `${((l.c ?? 0) * 100).toFixed(1)}%`);
+      p.toggleAttribute('data-dots', !!l.dots);
+      p.style.stroke = l.lit ? `url(#${l.lit.paint})` : '';
+      if (l.lit?.paint === 'lit')
+        for (const s of stops) {
+          const at = (l.lit.front + Number(s.dataset.at)) / 320;
+          s.setAttribute('offset', Math.min(1, Math.max(0, at)).toFixed(4));
+        }
+    });
+  }
+
+  function pick(id: string | null) {
+    art = GALLERY.find((g) => g.id === id) ?? GALLERY[0];
+    if (!art) return;
+    svg.dataset.art = art.id;
+    paths = [];
+    for (const b of buttons) {
+      const on = b.dataset.pick === art.id;
+      b.setAttribute('aria-pressed', String(on));
+      if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+    sessionStorage.setItem('hero-art', art.id);
+    svg.animate([{ opacity: 0 }, {}], { duration: 500, easing: 'ease-out' });
+    draw(performance.now());
+  }
+
+  const step = (by: number) => {
+    const i = GALLERY.findIndex((g) => g === art);
+    pick(GALLERY[(i + by + GALLERY.length) % GALLERY.length]?.id ?? null);
+  };
+  for (const b of buttons) b.addEventListener('click', () => pick(b.dataset.pick ?? null));
+  hide.addEventListener('click', () => {
+    const hidden = picker.toggleAttribute('data-hidden');
+    hide.textContent = hidden ? 'Animations' : 'Hide';
+    hide.setAttribute('aria-expanded', String(!hidden));
+  });
+  addEventListener('keydown', (e) => {
+    if ((e.target as HTMLElement).matches('input, textarea, select')) return;
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+
+  pick(new URLSearchParams(location.search).get('art') ?? sessionStorage.getItem('hero-art'));
+  if (!still) onFrame(draw);
+</script>
+
+<style>
+  /* The mask sits on the full hero, not the drawing, so lines can run past the drawing's box. */
+  .stage {
+    --quiet: 0.22;
+    --lit: var(--accent-ink);
+    --lit-hot: var(--accent);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* Quieter where the words are. */
+    mask-image: radial-gradient(
+      ellipse min(44vw, 440px) 230px at center,
+      rgb(0 0 0 / var(--quiet)) 55%,
+      #000
+    );
+  }
+  :global([data-theme='dark']) .stage {
+    --lit: var(--accent);
+    --lit-hot: color-mix(in oklab, var(--accent), white 60%);
+  }
+  .stage:has([data-art='practice']) {
+    --quiet: 0.34;
+  }
+  .stage:has([data-art='sacred-heart'], [data-art='unfold']) {
+    --quiet: 0.5;
+  }
+  /* Phones: the text runs nearly edge to edge, so the quiet area does too. */
+  @media (max-width: 599px) {
+    .stage.stage {
+      --quiet: 0.16;
+      mask-image: radial-gradient(
+        ellipse 62vw 250px at center,
+        rgb(0 0 0 / var(--quiet)) 55%,
+        #000
+      );
+    }
+  }
+  :global(.hero[data-state='breathing']) .stage.stage {
+    mask-image: none;
+  }
+  .art {
+    --line-2: #38a3e8;
+    --size: min(150vw, 112svh);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--size);
+    height: var(--size);
+    max-width: none;
+    margin: calc(var(--size) / -2);
+    overflow: visible;
+    pointer-events: none;
+  }
+  :global([data-theme='dark']) .art {
+    --line-2: #d39bf7;
+  }
+  .art :global(path) {
+    fill: none;
+    stroke: color-mix(in oklab, var(--line-2) var(--c), var(--accent));
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  /* Before the practice the lines have no color of their own. */
+  .art[data-art='practice'] :global(path) {
+    stroke: color-mix(in oklab, var(--text-muted) 80%, transparent);
+  }
+  .art :global(path[data-dots]) {
+    stroke: none;
+    fill: color-mix(in oklab, var(--line-2) var(--c), var(--accent));
+  }
+
+  .picker {
+    position: fixed;
+    inset: auto 0 var(--s-3);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    width: fit-content;
+    max-width: calc(100vw - 2 * var(--s-3));
+    margin-inline: auto;
+    padding: var(--s-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--bg-base) 88%, transparent);
+    text-align: left;
+  }
+  .picker-scroll {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .picker[data-hidden] .picker-scroll {
+    display: none;
+  }
+  .picker button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-small);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .picker button:hover {
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+  }
+  .picker button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    font-weight: 600;
+  }
+  .picker .picker-hide {
+    color: var(--text-muted);
+  }
+</style>
