@@ -50,6 +50,14 @@
       ),
       var(--bg-base);
   }
+  /* iOS Safari shows the page behind the status bar and address bar, but a fixed layer stops
+     at the viewport: overshoot it so those strips aren't bare --bg-base. (iOS-only query.) */
+  @supports (-webkit-touch-callout: none) {
+    .backdrop {
+      top: -120px;
+      height: calc(100lvh + 240px);
+    }
+  }
   :global(body[data-breath='calm']) .backdrop {
     opacity: 0.85;
   }

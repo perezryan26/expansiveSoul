@@ -127,6 +127,24 @@ const current = (href: string) =>
     z-index: 50;
     border-bottom: 1px solid var(--border);
   }
+  /* iOS Safari fills the status bar with a flat colour when a bar with its own background is
+     stuck to the top. Move the glass to a layer that reaches up behind it instead. */
+  @supports (-webkit-touch-callout: none) {
+    .nav {
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .nav::before {
+      content: '';
+      position: absolute;
+      inset: -120px 0 0;
+      z-index: -1;
+      background: var(--glass);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+    }
+  }
   .nav-inner {
     display: flex;
     align-items: center;
