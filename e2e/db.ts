@@ -5,16 +5,20 @@ import { createHmac, createPrivateKey, createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 /** Query the local D1 that `wrangler dev` is serving (test helper). */
-export function query<T = Record<string, unknown>>(sql: string): T[] {
-  const out = execFileSync(
-    'pnpm',
-    ['exec', 'wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', sql],
-    {
-      env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' },
-      encoding: 'utf8',
-    },
-  );
-  return JSON.parse(out)[0].results as T[];
+export function query<T = Record<string, unknown>>(sql: string, tries = 5): T[] {
+  try {
+    const out = execFileSync(
+      'pnpm',
+      ['exec', 'wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', sql],
+      { env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' }, encoding: 'utf8' },
+    );
+    return JSON.parse(out)[0].results as T[];
+  } catch (e) {
+    // Workers write in parallel, each from its own process: a locked database is worth a retry.
+    const out = String((e as { stdout?: string }).stdout ?? '');
+    if (tries > 1 && out.includes('SQLITE_BUSY')) return query(sql, tries - 1);
+    throw new Error(`${(e as Error).message}\n${out}`, { cause: e });
+  }
 }
 
 /** Cloudflare's dummy token, accepted by the test secret key. */
