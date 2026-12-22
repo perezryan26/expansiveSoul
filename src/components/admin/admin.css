@@ -360,6 +360,8 @@
       background: color-mix(in srgb, var(--danger) 6%, transparent);
       box-shadow: inset 3px 0 0 var(--danger);
     }
+    /* Row tints are painted per cell, which on a card shows as patches behind the text. */
+    .stack-rows .tbl tbody tr:hover > *,
     .stack-rows .tbl tr[data-attention] > * {
       background: none;
       box-shadow: none;
