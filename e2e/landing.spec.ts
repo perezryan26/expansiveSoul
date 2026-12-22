@@ -23,23 +23,28 @@ test.describe('events', () => {
   });
 });
 
-test.describe('hero heart', () => {
-  const wave = (page: import('@playwright/test').Page) =>
-    page.locator('.heart .wave').first().getAttribute('d');
+test.describe('hero animation', () => {
+  const line = (page: import('@playwright/test').Page) =>
+    page.locator('.art path').first().getAttribute('d');
 
-  test('its waves move', async ({ page }) => {
+  test('moves, and the panel switches designs', async ({ page }) => {
     await page.goto('/');
-    const first = await wave(page);
-    await expect.poll(() => wave(page)).not.toBe(first);
+    const first = await line(page);
+    await expect.poll(() => line(page)).not.toBe(first);
+    const tide = page.getByRole('button', { name: 'Tide' });
+    await tide.click();
+    await expect(tide).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.art')).toHaveAttribute('data-art', 'tide');
   });
 
   test('stays still with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await settled(page);
-    const first = await wave(page);
+    const first = await line(page);
+    expect(first).toBeTruthy();
     await page.waitForTimeout(500);
-    expect(await wave(page)).toBe(first);
+    expect(await line(page)).toBe(first);
   });
 });
 

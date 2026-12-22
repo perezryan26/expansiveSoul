@@ -24,6 +24,7 @@ uniform float u_dim;
 uniform vec3 u_bg;
 uniform vec3 u_blob[${BLOBS}];
 uniform float u_w[${BLOBS}];
+uniform float u_ceil;
 
 void main(){
   float aspect = u_res.x / u_res.y;
@@ -44,13 +45,17 @@ void main(){
   }
   col = col * (1. + .06 * b) + .01 * b;        // slight luminance lift
   col = mix(u_bg, col, u_dim);
+  // Soft ceiling: where blobs pile up (all of them, on a phone), keep the hue but cap the
+  // brightness, so text over it always has contrast.
+  float q = dot(col * col, vec3(.2126, .7152, .0722)) / u_ceil;
+  col *= pow(1. + q * q * q * q, -.125);
   // ~2.5% dither (interleaved gradient noise) against banding.
   float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + floor(u_time * 24.) * 5.588238, vec2(.06711056, .00583715))));
   col += (n - .5) * .025;
   gl_FragColor = vec4(col, 1.);
 }`;
 
-type Palette = number[]; // bg(3) + blobs(15) + weights(5)
+type Palette = number[]; // bg(3) + blobs(15) + weights(5) + ceiling(1)
 
 function readPalette(): Palette {
   const s = getComputedStyle(document.documentElement);
@@ -67,6 +72,7 @@ function readPalette(): Palette {
     ...rgb('--bg-base'),
     ...Array.from({ length: BLOBS }, (_, i) => rgb(`--blob-${i + 1}`)).flat(),
     ...weights,
+    Number(s.getPropertyValue('--bg-ceiling')),
   ];
 }
 
@@ -139,7 +145,8 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: WebGLPr
     uDim = u('u_dim');
   const uBg = u('u_bg'),
     uBlob = u('u_blob'),
-    uW = u('u_w');
+    uW = u('u_w'),
+    uCeil = u('u_ceil');
 
   const reduced = prefersReducedMotion();
   let mode: Mode = (document.body.dataset.breath as Mode) || 'full';
@@ -175,7 +182,8 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: WebGLPr
     gl.uniform1f(uDim, m.dim);
     gl.uniform3fv(uBg, palette.slice(0, 3));
     gl.uniform3fv(uBlob, palette.slice(3, 3 + BLOBS * 3));
-    gl.uniform1fv(uW, palette.slice(3 + BLOBS * 3));
+    gl.uniform1fv(uW, palette.slice(3 + BLOBS * 3, 3 + BLOBS * 4));
+    gl.uniform1f(uCeil, palette[3 + BLOBS * 4]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 

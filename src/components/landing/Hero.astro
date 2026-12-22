@@ -1,10 +1,10 @@
 ---
 // 1. What is this? Experience before explanation (SPEC §4, §6).
-import BreathHeart from './BreathHeart.astro';
+import HeroGallery from './HeroGallery.astro';
 ---
 
 <section class="hero" data-state="idle" aria-labelledby="hero-title">
-  <BreathHeart />
+  <HeroGallery />
   <div class="container hero-copy">
     <h1 id="hero-title" class="display">
       Come back to your <span class="serif">breath</span>.
@@ -116,8 +116,6 @@ import BreathHeart from './BreathHeart.astro';
 
 <style>
   .hero {
-    /* The heart's radius is 17% of its box: wide enough to hold the headline, or the screen. */
-    --heart: calc(min(47vw, 49svh, 430px) / 0.17);
     position: relative;
     display: grid;
     place-items: center;
@@ -125,26 +123,6 @@ import BreathHeart from './BreathHeart.astro';
     padding-block: var(--s-16);
     overflow: clip;
     text-align: center;
-  }
-  /* Behind the copy, which sits inside it. */
-  .hero :global(.heart) {
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: var(--heart);
-    height: var(--heart);
-    max-width: none;
-    margin: calc(var(--heart) / -2);
-  }
-  /* Phones: wider than the screen and a little higher, so the notch clears the headline and
-     the tip clears the note. Lines cross the buttons' column here, so they're softer. */
-  @media (max-width: 599px) {
-    .hero {
-      --heart: calc(78vw / 0.17);
-    }
-    .hero :global(.heart) {
-      top: calc(50% - 13vw);
-      opacity: 0.7;
-    }
   }
   .hero-copy {
     position: relative;
