@@ -16,7 +16,11 @@ export default defineConfig({
   session: false,
   // Product/event images are pre-resized in the browser and served from R2,
   // so only local assets need transforming, and that happens at build: $0.
-  adapter: cloudflare({ imageService: 'compile' }),
+  // `pnpm demo` keeps its made-up data in its own local database.
+  adapter: cloudflare({
+    imageService: 'compile',
+    ...(process.env.DEMO && { persistState: { path: '.wrangler/demo' } }),
+  }),
   integrations: [preact({ include: PREACT }), react({ exclude: PREACT })],
   // signin.html is served at /signin (no trailing-slash redirect; matches canonicals).
   build: { format: 'file' },
