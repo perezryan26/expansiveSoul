@@ -27,7 +27,7 @@ type Design = (f: Frame) => Line[];
 
 const TAU = Math.PI * 2;
 const { sin, cos, abs, min, max, sqrt, PI } = Math;
-const n2 = (x: number) => +x.toFixed(2);
+const n2 = (x: number) => Math.round(x * 100) / 100; // much faster than toFixed, and it adds up
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const smooth = (x: number) => {
   const k = min(1, max(0, x));
@@ -36,6 +36,21 @@ const smooth = (x: number) => {
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const path = (pts: Point[], close = true) =>
   `M${pts.map(([x, y]) => `${n2(x)} ${n2(y)}`).join('L')}${close ? 'Z' : ''}`;
+/**
+ * A smooth line across the drawing through `y(x)`. Curves between points 6 units apart, so it
+ * takes under half the points (and the maths behind each) that straight segments would.
+ */
+const wave = (y: (x: number) => number) => {
+  const ys = range(65).map((j) => y(j * 6 - 192));
+  let d = `M-192 ${n2(ys[0] ?? 0)}`;
+  for (let j = 1; j < 65; j++) {
+    const here = ys[j] ?? 0;
+    const x = j * 6 - 192;
+    const slope = ((ys[j + 1] ?? here) - (ys[j - 1] ?? here)) / 6;
+    d += `S${x - 2} ${n2(here - slope)} ${x} ${n2(here)}`;
+  }
+  return d;
+};
 const circle = (x: number, y: number, r: number) =>
   `M${n2(x - r)} ${n2(y)}a${n2(r)} ${n2(r)} 0 1 0 ${n2(2 * r)} 0a${n2(r)} ${n2(r)} 0 1 0 ${n2(-2 * r)} 0Z`;
 const polar = (r: number, a: number): Point => [r * cos(a), r * sin(a)];
@@ -54,24 +69,20 @@ const loop = (i: number, n: number) => 1 - abs((2 * i) / n - 1);
 const tide: Design = ({ now, v }) => {
   const t = now / 1000;
   const size = 0.25 + 0.95 * v;
-  const xs = range(110).map((j) => lerp(-190, 190, j / 109));
   const swell = (x: number) =>
     (sin(x / 26 - t * 0.55) * 4 + sin(x / 47 + t * 0.32) * 8 + sin(x / 13 - t * 0.8)) * size;
   const gap = (x: number, i: number) =>
     9.3 * (0.72 + 0.28 * v) * (1 + 0.5 * min(1, size) * sin(x / 34 - t * 0.45 + i * 0.75)) +
     // The middle parts like a chest filling.
     Math.exp(-((x / 95) ** 2)) * 12 * v * Math.exp(-(((i - 8.5) / 1.6) ** 2));
-  const rows: Point[][] = [];
-  // Gap `i` lies between lines `i` and `i + 1`; line 9 is the middle one.
-  const columns = xs.map((x) => {
-    const ys = [0];
-    for (let i = 0; i < 18; i++) ys.push((ys[i] ?? 0) + gap(x, i));
-    const middle = ys[9] ?? 0;
-    return ys.map((y) => y - middle + swell(x));
-  });
-  for (let i = 0; i < 19; i++) rows.push(xs.map((x, j) => [x, columns[j]?.[i] ?? 0]));
-  return rows.map((row, i) => ({
-    d: path(row, false),
+  // Gap `i` lies between lines `i` and `i + 1`; line 9 is the middle one, so sum outwards from it.
+  return range(19).map((i) => ({
+    d: wave((x) => {
+      let y = swell(x);
+      for (let g = 9; g < i; g++) y += gap(x, g);
+      for (let g = i; g < 9; g++) y -= gap(x, g);
+      return y;
+    }),
     o: 0.3 + 0.55 * (1 - abs(i / 18 - 0.5) * 1.4),
     c: i / 18,
   }));
@@ -86,16 +97,15 @@ const unfold: Design = ({ now, v }) => {
   return range(17).map((i) => {
     const side = i / 8 - 1;
     const far = abs(side);
-    const pts = range(130).map((j): Point => {
-      const x = lerp(-190, 190, j / 129);
+    const d = wave((x) => {
       // Opens in the middle first and at the edges last, taking the whole breath.
       const open = smooth(v * 1.3 - ((sqrt(x * x + 1600) - 40) / 154) * 0.3);
       const h = t - far * open * 0.8;
-      const wave = sin(x / 42 - h * 0.6) * 15 + sin(x / 24 + h * 0.37) * 4;
-      return [x, wave * (1 - 0.35 * far * open) + side * 74 * open];
+      const swell = sin(x / 42 - h * 0.6) * 15 + sin(x / 24 + h * 0.37) * 4;
+      return swell * (1 - 0.35 * far * open) + side * 74 * open;
     });
     return {
-      d: path(pts, false),
+      d,
       o: lerp(0.5, 0.85 - 0.45 * far, v),
       c: far,
       w: lerp(2.6, 1.5, smooth(v * 2)),
@@ -222,33 +232,38 @@ const practice: Design = ({ now, v }) => {
     const side = k * 2 - 1;
     const far = abs(side);
     const lane = side * 84;
-    const d = path(
-      range(150).map((j): Point => {
-        const x = lerp(-190, 190, j / 149);
-        const dist = Math.hypot(x, lane * 1.3);
-        const alone =
-          lane * 0.86 +
-          c.shift * 0.16 +
-          c.tilt * x * 0.12 +
-          sin(t * (1.5 + c.late * 1.6) + c.shift) * 1.8 +
-          c.waves.reduce((a, w) => a + w.a * 0.24 * sin(x * w.f + t * w.s * 2 + w.p), 0);
-        // Breathe along: every line rises on the inhale and falls on the exhale, highest in the
-        // middle. The drift is small, so it never hides which way the breath is going.
-        const shared =
-          lane * (0.84 + 0.14 * v) +
-          (0.5 - v) * 34 * (0.35 + 0.65 * cos(x / 62)) +
-          sin(x / 48 - (t * TAU) / 11 + k * 0.7) * 3;
-        const away = dist - front;
-        const pulse = Math.exp(-((away / 24) ** 2));
-        const tone = sin(away / 5.5) * 4 + sin(x / 7 + t * 1.7) * 1.8;
-        return [x, lerp(alone, shared, together(T, dist, c.late)) + pulse * tone];
-      }),
-      false,
-    );
+    const d = wave((x) => {
+      // The 100 rounds off the point at the very centre.
+      const dist = sqrt(x * x + 1.69 * lane * lane + 100);
+      const joined = together(T, dist, c.late);
+      let y = 0;
+      // Most of the time a line is wholly in one state: skip the maths of the other.
+      if (joined < 1)
+        y +=
+          (1 - joined) *
+          (lane * 0.86 +
+            c.shift * 0.16 +
+            c.tilt * x * 0.12 +
+            sin(t * (1.5 + c.late * 1.6) + c.shift) * 1.8 +
+            c.waves.reduce((a, w) => a + w.a * 0.24 * sin(x * w.f + t * w.s * 2 + w.p), 0));
+      // Breathe along: every line rises on the inhale and falls on the exhale, highest in the
+      // middle. The drift is small, so it never hides which way the breath is going.
+      if (joined > 0)
+        y +=
+          joined *
+          (lane * (0.84 + 0.14 * v) +
+            (0.5 - v) * 34 * (0.35 + 0.65 * cos(x / 62)) +
+            sin(x / 48 - (t * TAU) / 11 + k * 0.7) * 3);
+      const away = dist - front;
+      if (abs(away) < 75)
+        y += Math.exp(-((away / 24) ** 2)) * (sin(away / 5.5) * 4 + sin(x / 7 + t * 1.7) * 1.8);
+      return y;
+    });
     const joined = together(T, far * 84, c.late);
     return { d, o: (0.42 + 0.3 * joined * (0.5 + 0.5 * v)) * (1 - far * 0.3), c: k, w: 1.4 };
   });
-  const d = lines.map((l) => l.d).join('');
+  // Nothing to paint before the pulse, or once the color is gone.
+  const d = front > -30 && color > 0.002 ? lines.map((l) => l.d).join('') : '';
   return [
     ...lines,
     { d, o: (0.18 + 0.27 * v) * color, w: 9, lit: { paint: 'glow', front } },
