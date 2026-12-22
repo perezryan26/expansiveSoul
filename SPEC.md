@@ -168,12 +168,12 @@ All colors are CSS custom properties under `[data-theme]`. The shader receives t
 --surface:rgb(255 255 255/.05)  --border:rgb(255 255 255/.08)
 --text:#EDEAF5  --text-muted:#A59FBA  --accent:#A78BFA
 ```
-**Light — "Morning":** white + cool blues
+**Light — "Morning":** white + cool blues, lilac and mint
 ```
---bg-base:#F7F9FC  --blob-1:#BFD7F2  --blob-2:#A9D6D9  --blob-3:#CFE3F7
---blob-4:#D9D4F2   --blob-5:#FFFFFF
+--bg-base:#F7F9FC  --blob-1:#A6CAF8  --blob-2:#A3D9D5  --blob-3:#B9D8FC
+--blob-4:#CDBFF8   --blob-5:#FFFFFF
 --surface:rgb(255 255 255/.6)  --border:rgb(15 27 45/.08)
---text:#0F1B2D  --text-muted:#51607A  --accent:#4F7DF3
+--text:#0F1B2D  --text-muted:#445169  --accent:#4F7DF3
 ```
 - Text must meet WCAG AA against the darkest and brightest frames of the breath cycle, in both themes.
 - **Theme toggle:**
