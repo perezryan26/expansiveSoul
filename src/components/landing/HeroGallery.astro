@@ -5,9 +5,8 @@ import { GALLERY } from '../../lib/heroArt';
 ---
 
 <div class="stage" aria-hidden="true">
-  <svg class="art" viewBox="-100 -100 200 200" data-art="practice"></svg>
-  <!-- The primary color spreading from the centre: the stops move with the pulse (radius 320 units). -->
-  <svg class="paints" width="0" height="0">
+  <svg class="art" viewBox="-100 -100 200 200" data-art="practice">
+    <!-- The primary color spreading from the centre: the stops move with the pulse (radius 320 units). -->
     <defs>
       <radialGradient
         id="lit"
@@ -34,6 +33,7 @@ import { GALLERY } from '../../lib/heroArt';
         <stop data-at="24" stop-color="var(--lit-hot)" stop-opacity="0"></stop>
       </radialGradient>
     </defs>
+    <g></g>
   </svg>
 </div>
 
@@ -55,9 +55,10 @@ import { GALLERY } from '../../lib/heroArt';
   import { GALLERY, nextFrame } from '../../lib/heroArt';
 
   const svg = document.querySelector('.art') as SVGSVGElement;
+  const group = svg.querySelector('g') as SVGGElement;
   const picker = document.querySelector('.picker') as HTMLElement;
   const hide = picker.querySelector('[data-hide]') as HTMLButtonElement;
-  const stops = [...document.querySelectorAll<SVGStopElement>('.paints stop')];
+  const stops = [...document.querySelectorAll<SVGStopElement>('.art stop')];
   const buttons = [...picker.querySelectorAll<HTMLButtonElement>('[data-pick]')];
   const still = prefersReducedMotion();
   let art = GALLERY[0];
@@ -70,9 +71,12 @@ import { GALLERY } from '../../lib/heroArt';
     // Reduced motion: one still, from a calm moment.
     frame = still ? { now: 13_000, v: 0.8, out: 0 } : nextFrame(frame, now, breathValue(now));
     const lines = art.draw(frame);
+    // Line widths are in px. Not `vector-effect: non-scaling-stroke`: with a gradient stroke,
+    // iPhone Safari then puts the gradient's centre at the drawing's top left.
+    const px = 200 / svg.getBoundingClientRect().width;
     if (paths.length !== lines.length) {
       paths = lines.map(() => document.createElementNS('http://www.w3.org/2000/svg', 'path'));
-      svg.replaceChildren(...paths);
+      group.replaceChildren(...paths);
       looks = [];
     }
     lines.forEach((l, i) => {
@@ -80,7 +84,7 @@ import { GALLERY } from '../../lib/heroArt';
       if (!p) return;
       p.setAttribute('d', l.d);
       // Only touch styles that changed: each write costs a style recalculation.
-      const look = `opacity:${l.o.toFixed(2)};stroke-width:${(l.w ?? 1.5).toFixed(2)}px;--c:${((l.c ?? 0) * 100).toFixed(1)}%${l.lit ? `;stroke:url(#${l.lit.paint})` : ''}`;
+      const look = `opacity:${l.o.toFixed(2)};stroke-width:${((l.w ?? 1.5) * px).toFixed(3)}px;--c:${((l.c ?? 0) * 100).toFixed(1)}%${l.lit ? `;stroke:url(#${l.lit.paint})` : ''}`;
       if (looks[i] !== look) p.style.cssText = looks[i] = look;
       p.toggleAttribute('data-dots', !!l.dots);
       if (l.lit?.paint === 'lit')
@@ -197,7 +201,6 @@ import { GALLERY } from '../../lib/heroArt';
     fill: none;
     stroke: color-mix(in oklab, var(--line-2) var(--c), var(--accent));
     stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
   }
   /* Before the practice the lines have no color of their own. */
   .art[data-art='practice'] :global(path) {
