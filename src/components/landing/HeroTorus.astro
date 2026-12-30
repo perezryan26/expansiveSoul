@@ -1,0 +1,100 @@
+---
+// Turning ellipses behind the hero copy: a ring seen from above, narrow when the lungs are empty
+// and round when they are full (SPEC §5, §6).
+const LINES = 24;
+---
+
+<div class="stage" aria-hidden="true">
+  <svg class="art" viewBox="-100 -100 200 200">
+    <g>
+      {Array.from({ length: LINES }, (_, i) => (
+        // Color runs to the second hue and back, so the ends of the ring meet without a seam.
+        <ellipse
+          transform={`rotate(${(i * 180) / LINES})`}
+          style={`--c:${Math.round((1 - Math.abs((2 * i) / LINES - 1)) * 100)}%`}
+        />
+      ))}
+    </g>
+  </svg>
+</div>
+
+<script>
+  import { breathValue, onFrame, prefersReducedMotion } from '../../lib/breath';
+
+  const stage = document.querySelector('.stage') as HTMLElement;
+  const ring = stage.querySelector('g') as SVGGElement;
+  const lines = [...ring.querySelectorAll('ellipse')];
+
+  /** `v`: lungs, 0 empty to 1 full. */
+  function draw(now: number, v = breathValue(now)) {
+    const rx = 58 + 42 * v;
+    const ry = rx * (0.1 + 0.46 * v * v * (3 - 2 * v));
+    // One full turn every 150 s.
+    ring.setAttribute('transform', `rotate(${((now / 150_000) * 360).toFixed(3)})`);
+    ring.setAttribute('stroke-opacity', (0.4 + 0.25 * v).toFixed(3));
+    for (const line of lines) {
+      line.setAttribute('rx', rx.toFixed(2));
+      line.setAttribute('ry', ry.toFixed(2));
+    }
+  }
+
+  if (prefersReducedMotion()) draw(13_000, 0.8);
+  else {
+    draw(performance.now());
+    stage.animate([{ opacity: 0 }, {}], { duration: 500, easing: 'ease-out' });
+    // Off screen it stops completely, so reading the rest of the page costs nothing.
+    let stop: (() => void) | null = null;
+    new IntersectionObserver((entries) => {
+      if (entries.at(-1)?.isIntersecting) stop ??= onFrame((now) => draw(now));
+      else {
+        stop?.();
+        stop = null;
+      }
+    }).observe(stage);
+  }
+</script>
+
+<style>
+  /* The mask sits on the full hero, not the drawing, so lines can run past the drawing's box. */
+  .stage {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* Quieter where the words are. */
+    mask-image: radial-gradient(
+      ellipse min(44vw, 440px) 230px at center,
+      rgb(0 0 0 / 0.22) 55%,
+      #000
+    );
+  }
+  /* Phones: the text runs nearly edge to edge, so the quiet area does too. */
+  @media (max-width: 599px) {
+    .stage {
+      mask-image: radial-gradient(ellipse 62vw 250px at center, rgb(0 0 0 / 0.16) 55%, #000);
+    }
+  }
+  :global(.hero[data-state='breathing']) .stage {
+    mask-image: none;
+  }
+  .art {
+    --line-2: #38a3e8;
+    --size: min(150vw, 112svh);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--size);
+    height: var(--size);
+    max-width: none;
+    margin: calc(var(--size) / -2);
+    overflow: visible;
+  }
+  :global([data-theme='dark']) .art {
+    --line-2: #d39bf7;
+  }
+  ellipse {
+    fill: none;
+    stroke: color-mix(in oklab, var(--line-2) var(--c), var(--accent));
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+</style>
