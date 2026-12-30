@@ -248,7 +248,7 @@ Ships almost no JS. Only these get client JS:
 
 **Section order:**
 1. **Hero:** headline + one line + **"Take one breath with us"** + CTA.
-   - Behind the copy, a line animation follows the breath (blue in light, purple in dark), quieter where the words are. Reduced motion: a still drawing. _Temporary:_ several candidates ship with a panel to switch between them until one is chosen.
+   - Behind the copy, a ring of turning ellipses opens on the inhale and narrows on the exhale (blue in light, purple in dark), quieter where the words are. Reduced motion: a still drawing.
    - On click, the copy fades, leaving the animation, and the background runs one guided cycle (inhale → hold → exhale).
    - A thin progress ring and soft cues accompany it ("Breathe in…", "Hold…", "Let it go…").
    - Afterwards, it returns to ambient breathing and the CTA fades up.

@@ -25,16 +25,12 @@ test.describe('events', () => {
 
 test.describe('hero animation', () => {
   const line = (page: import('@playwright/test').Page) =>
-    page.locator('.art path').first().getAttribute('d');
+    page.locator('.art ellipse').first().getAttribute('rx');
 
-  test('moves, and the panel switches designs', async ({ page }) => {
+  test('moves', async ({ page }) => {
     await page.goto('/');
     const first = await line(page);
     await expect.poll(() => line(page)).not.toBe(first);
-    const tide = page.getByRole('button', { name: 'Tide' });
-    await tide.click();
-    await expect(tide).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.art')).toHaveAttribute('data-art', 'tide');
   });
 
   test('stops while scrolled out of view, then picks up again', async ({ page }) => {
