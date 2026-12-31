@@ -50,6 +50,15 @@ test.describe('sign in', () => {
     ]);
   });
 
+  test('the sign-up link keeps ?next before the page has hydrated', async ({ page }) => {
+    await page.route('**/_astro/*.js', (route) => route.abort());
+    await page.goto('/signin?next=/course');
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(page).toHaveURL(/\/signup\?next=%2Fcourse$/);
+    await page.locator('.auth-switch a').click();
+    await expect(page).toHaveURL(/\/signin\?next=%2Fcourse$/);
+  });
+
   test('sign in with the form; a wrong password says so', async ({ page }) => {
     const email = unique('pw');
     await signIn(page, email);

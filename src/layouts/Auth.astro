@@ -18,6 +18,15 @@ const { title, intro } = Astro.props;
           <p class="muted">{intro}</p>
         </div>
         <slot />
+        <script is:inline>
+          // Keep ?next= on the sign-in/sign-up link for a click that beats hydration.
+          // The page it opens validates it (safeNext).
+          {
+            const next = new URLSearchParams(location.search).get('next');
+            const link = document.querySelector('.auth-switch a');
+            if (next && link) link.search = new URLSearchParams({ next });
+          }
+        </script>
       </div>
       <slot name="after" />
     </div>
